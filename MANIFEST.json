@@ -1,0 +1,31 @@
+{
+  "manifest_id": "QWB-MANIFEST-001",
+  "version": "0.2.0",
+  "updated": "2026-12-16",
+  "repository": "https://github.com/kirj2004/hermesos-qwen-bridge",
+  "default_branch": "main",
+  "publication_policy": "explicit-owner-approved-public-materials-only",
+  "authority": "public-exchange-copy-not-source-of-truth",
+  "entries": [
+    {"path": "README.md", "type": "entrypoint", "status": "published", "version": "0.2.0"},
+    {"path": "CURRENT_STATE.md", "type": "status", "status": "published", "version": "0.2.0"},
+    {"path": "instructions/QWEN_README.md", "type": "instruction", "status": "published", "version": "1.0.0"},
+    {"path": "instructions/DOCUMENT_RULES.md", "type": "policy", "status": "published", "version": "1.0.0"},
+    {"path": "tasks/active/README.md", "type": "index", "status": "empty"},
+    {"path": "tasks/completed/README.md", "type": "index", "status": "empty"},
+    {"path": "knowledge/architecture/README.md", "type": "index", "status": "empty"},
+    {"path": "knowledge/api/README.md", "type": "index", "status": "empty"},
+    {"path": "knowledge/workflows/README.md", "type": "index", "status": "empty"},
+    {"path": "knowledge/decisions/README.md", "type": "index", "status": "empty"},
+    {"path": "evidence/approved/README.md", "type": "index", "status": "empty"},
+    {"path": "archive/README.md", "type": "index", "status": "empty"}
+  ],
+  "not_published": [
+    "credentials or secret references",
+    "private seller/customer data",
+    "raw production evidence",
+    "unapproved HermesOS source documents",
+    "unreviewed operational logs"
+  ],
+  "qwen_raw_access_test": "PENDING"
+}
