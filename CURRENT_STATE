@@ -1,0 +1,54 @@
+# HermesOS — Qwen Bridge Current State
+
+**Document ID:** QWB-CURRENT-001  
+**Version:** 0.1.0  
+**Status:** INITIAL / TESTING  
+**Publication date:** 2026-12-16
+
+## Purpose
+
+This document is the entry point for Qwen when accessing the HermesOS public exchange repository.
+
+## Project Context
+
+HermesOS is a separate project focused on seller operations and marketplace integrations.
+
+AI Director EXE-001 coordinates project work under owner supervision.
+
+## Current Exchange Status
+
+- Public repository: being initialized
+- Qwen public raw access: demonstrated on an external test repository
+- Qwen bridge access: not yet verified
+- Approved HermesOS documents: none published
+- Operational integration: not authorized
+
+## Instructions
+
+Before processing any task:
+
+1. Read README.md.
+2. Read this file.
+3. Read the relevant task document.
+4. Identify the exact document versions and source paths.
+5. Report any missing information.
+
+## Publication Rules
+
+Only explicitly approved, non-sensitive materials may be added.
+
+This repository does not grant Qwen operational permissions.
+
+## Current Tasks
+
+No active tasks have been published yet.
+
+## Important Status Boundary
+
+Published does not mean verified.
+
+Implemented does not mean tested.
+
+Tested does not mean accepted.
+
+Accepted does not mean integrated or runtime verified.
