@@ -1,0 +1,52 @@
+--- a/tests/test_wb_a_kir70_adversarial.py
++++ b/tests/test_wb_a_kir70_adversarial.py
+@@ -14,4 +14,5 @@
+ 
+ from operations.wizards.core import wb_finance as finance
++from operations.wizards.core import wb_finance_offline as offline
+ 
+ SHA = "b" * 64
+@@ -73,29 +74,6 @@
+ 
+ def _trusted_empty_204():
+-    class _Resp:
+-        status_code = 204
+-        content = b""
+-        headers = {"content-type": "application/json"}
+-
+-    class _Client:
+-        def __init__(self, *args, **kwargs):
+-            pass
+-
+-        def __enter__(self):
+-            return self
+-
+-        def __exit__(self, *args):
+-            return False
+-
+-        def get(self, url, headers=None):
+-            return _Resp()
+-
+-    transport = finance.PaidStorageDownloadTransport(
+-        "SYNTHETIC-ONLY-TOKEN",
+-        client_factory=_Client,
+-        base_url="https://storage.invalid",
+-    )
+-    receipt = transport.fetch_download(
+-        TASK, period_start=PERIOD[0], period_end=PERIOD[1]
++    receipt = offline.offline_receipt(
++        204, b"", task_id=TASK, period=PERIOD
+     )
+     return finance.build_storage_traversal_from_receipt(
+@@ -183,6 +161,9 @@
+ def test_heldout_empty_complete_vs_empty_incomplete_and_204_scope():
+     empty_204 = _trusted_empty_204()
+-    assert empty_204.completeness_state == "empty_complete"
+-    assert finance.storage_total(empty_204) == Decimal("0")
++    # Corrective-03 A1: offline fixture 204 is not trusted terminal evidence.
++    assert empty_204.completeness_state == "unavailable"
++    assert finance.storage_validation(empty_204)[
++        "terminal_transport_provenance_verified"
++    ] is False
+ 
+     empty_200 = _build([], pages=_pages(row_count=0))

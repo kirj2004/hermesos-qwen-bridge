@@ -1,0 +1,753 @@
+--- a/wizards/core/wb_finance.py
++++ b/wizards/core/wb_finance.py
+@@ -15,4 +15,5 @@
+ import re
+ import secrets
++import time
+ import zipfile
+ from dataclasses import dataclass, field, replace
+@@ -21,4 +22,7 @@
+ from pathlib import PurePosixPath
+ from typing import Any, Callable
++from urllib.parse import urlencode, urlsplit
++
++import httpx
+ 
+ FIELDS = ("retailAmount", "forPay", "ppvzSalesCommission", "acquiringFee",
+@@ -37,4 +41,16 @@
+ )
+ STORAGE_API_BASE = "https://seller-analytics-api.wildberries.ru"
++STORAGE_CREATE_ENDPOINT = "/api/v1/paid_storage"
++STORAGE_STATUS_ENDPOINT = "/api/v1/paid_storage/tasks/{taskId}/status"
++STORAGE_CREATE_CONTRACT_REF = (
++    "sources/wb_openapi_2026-12-15/12-reports.yaml#getV1PaidStorage"
++)
++STORAGE_STATUS_CONTRACT_REF = (
++    "sources/wb_openapi_2026-12-15/12-reports.yaml"
++    "#getV1PaidStorageTasksTaskIdStatus"
++)
++PRODUCTION_TRUST_STATE = "production_http"
++OFFLINE_FIXTURE_TRUST_STATE = "offline_fixture"
++UINT64_MAX = (1 << 64) - 1
+ PAID_STORAGE_API_REQUIRED_FIELDS = (
+     "date", "logWarehouseCoef", "officeId", "warehouse", "warehouseCoef",
+@@ -369,12 +385,18 @@
+ 
+ 
++class PaidStorageTransportError(RuntimeError):
++    """Fail-closed paidStorage transport/lifecycle error (no token leakage)."""
++
++
+ @dataclass(frozen=True)
+ class StorageResponseReceipt:
+-    """Process-registered transport receipt for one actual paidStorage HTTP response.
+-
+-    Only :class:`PaidStorageDownloadTransport` issues registered receipts.  A
+-    hand-built receipt/dataclass, a caller-supplied mapping or a copied SHA
+-    string is not trusted terminal provenance; validation always checks the
+-    receipt against the process registry and the actual response bytes.
++    """Process-registered production HTTP receipt for one paidStorage response.
++
++    Only :class:`PaidStorageDownloadTransport` issues registered receipts, and
++    only after an observed create -> status done -> download lifecycle carried
++    over its pinned production HTTP boundary.  A hand-built receipt/dataclass,
++    caller mapping, test fixture or copied SHA string is not trusted terminal
++    provenance.  Test/offline fixtures have a distinct trust state and cannot
++    produce production provenance or a confirmed empty result.
+     """
+ 
+@@ -392,4 +414,8 @@
+     received_at: str
+     body: bytes = field(repr=False)
++    trust_state: str = "unverified"
++    lifecycle_id: str | None = None
++    create_response_sha256: str | None = None
++    status_response_sha256: str | None = None
+ 
+     def to_evidence_dict(self) -> dict[str, Any]:
+@@ -397,7 +423,10 @@
+             "receipt_id": self.receipt_id,
+             "issuer": self.issuer,
++            "trust_state": self.trust_state,
++            "lifecycle_id": self.lifecycle_id,
+             "status": self.status,
+             "documented_terminal": (
+-                self.method == STORAGE_METHOD
++                self.trust_state == PRODUCTION_TRUST_STATE
++                and self.method == STORAGE_METHOD
+                 and self.endpoint == STORAGE_ENDPOINT
+                 and self.status in _STORAGE_TERMINAL_STATUSES
+@@ -409,7 +438,42 @@
+             "content_type": self.content_type,
+             "request_context": dict(self.request_context),
++            "create_response_sha256": self.create_response_sha256,
++            "status_response_sha256": self.status_response_sha256,
+             "received_at": self.received_at,
+-            "transport_provenance": "registered_http_response_receipt",
++            "transport_provenance": (
++                "registered_http_response_receipt"
++                if self.trust_state == PRODUCTION_TRUST_STATE
++                else "non_production_fixture_not_trusted"
++            ),
+         }
++
++
++@dataclass(frozen=True)
++class PaidStorageLifecycle:
++    """Public handle for one create -> status -> download lifecycle.
++
++    The registry, not this handle, is authoritative; constructing a handle
++    manually cannot authorize a download or mint a trusted receipt.
++    """
++
++    lifecycle_id: str
++    task_id: str
++    period_start: str
++    period_end: str
++    create_request_path: str
++    create_response_sha256: str
++    create_status: int
++    created_at: str
++    trust_state: str = PRODUCTION_TRUST_STATE
++
++
++@dataclass(frozen=True)
++class PaidStorageTaskStatus:
++    lifecycle_id: str
++    task_id: str
++    status: str
++    status_response_sha256: str
++    observed_at: str
++    trust_state: str = PRODUCTION_TRUST_STATE
+ 
+ 
+@@ -428,8 +492,37 @@
+     contract_ref: str
+     received_at: str
+-
+-
++    trust_state: str
++    lifecycle_id: str | None
++    create_response_sha256: str | None
++    status_response_sha256: str | None
++    transport_id: str
++
++
++@dataclass(frozen=True)
++class _LifecycleRecord:
++    lifecycle_id: str
++    transport_id: str
++    trust_state: str
++    task_id: str
++    period_start: str
++    period_end: str
++    create_request_path: str
++    create_response_sha256: str
++    create_status: int
++    created_at: str
++    status_current: str | None = None
++    status_task_id: str | None = None
++    status_response_sha256: str | None = None
++    status_observed_at: str | None = None
++    download_receipt_ids: tuple[str, ...] = ()
++
++
++# Production-only registries.  Offline test fixtures use a separate explicit
++# trust state and never enter these registries or produce provenance.
+ _TRUSTED_RECEIPTS: dict[str, _IssuedReceiptRecord] = {}
++_PRODUCTION_LIFECYCLES: dict[str, _LifecycleRecord] = {}
+ _RECEIPT_REGISTRY_LIMIT = 1024
++_LIFECYCLE_REGISTRY_LIMIT = 1024
++_STORAGE_STATUSES = ("new", "processing", "done", "purged", "canceled")
+ 
+ 
+@@ -437,56 +530,83 @@
+     if isinstance(value, StorageResponseReceipt):
+         return value.to_evidence_dict()
++    to_dict = getattr(value, "to_evidence_dict", None)
++    if callable(to_dict):
++        try:
++            result = to_dict()
++        except Exception:
++            return {"trust_state": getattr(value, "trust_state", "unverified")}
++        return result
+     return value
+ 
+ 
++def _safe_storage_task_id(value: Any, error: str = "invalid_storage_task_id") -> str:
++    if not isinstance(value, str):
++        raise PaidStorageTransportError(error)
++    clean = value.strip()
++    if not clean or any(marker in clean for marker in ("/", "?", "#")):
++        raise PaidStorageTransportError(error)
++    return clean
++
++
++def _lifecycle_public(record: _LifecycleRecord) -> PaidStorageLifecycle:
++    return PaidStorageLifecycle(
++        lifecycle_id=record.lifecycle_id,
++        task_id=record.task_id,
++        period_start=record.period_start,
++        period_end=record.period_end,
++        create_request_path=record.create_request_path,
++        create_response_sha256=record.create_response_sha256,
++        create_status=record.create_status,
++        created_at=record.created_at,
++        trust_state=record.trust_state,
++    )
++
++
+ class PaidStorageDownloadTransport:
+-    """Trusted HTTP transport boundary for the paidStorage download method.
+-
+-    The transport receives actual response bytes from an HTTP client, computes
+-    their SHA-256 itself and registers an immutable receipt.  It never accepts
+-    caller-supplied hashes, evidence mappings or pre-built traversal metadata.
+-    No token is stored in the receipt or request context.
++    """Production trusted HTTP/lifecycle boundary for paidStorage.
++
++    Construction exposes only the in-memory token and timeout.  There is no
++    caller-controlled client_factory, base_url, HTTP client, URL or receipt
++    issuer: the production HTTP client is created internally for the pinned
++    Wildberries host, redirects are not followed, and GET endpoints are fixed
++    to the pinned create/status/download paths.  Receipts are registered only
++    after an observed create -> status done -> download lifecycle and actual
++    response bytes.  No token is stored in a receipt, request context or
++    evidence view.
+     """
+ 
+-    def __init__(
+-        self,
+-        token: str,
+-        *,
+-        client_factory: Callable[..., Any],
+-        base_url: str = STORAGE_API_BASE,
+-        timeout: float = 60.0,
+-    ) -> None:
++    trust_state = PRODUCTION_TRUST_STATE
++
++    def __init__(self, token: str, *, timeout: float = 60.0) -> None:
+         if not isinstance(token, str) or not token.strip():
+             raise ValueError("empty_paid_storage_token")
+-        if not callable(client_factory):
+-            raise ValueError("paid_storage_client_factory_required")
++        try:
++            timeout_value = float(timeout)
++        except (TypeError, ValueError) as exc:
++            raise ValueError("invalid_paid_storage_timeout") from exc
++        if timeout_value <= 0:
++            raise ValueError("invalid_paid_storage_timeout")
+         self._token = token.strip()
+-        self._client_factory = client_factory
+-        self._base_url = base_url.rstrip("/")
+-        self._timeout = float(timeout)
+-
+-    def fetch_download(
+-        self,
+-        task_id: str,
+-        *,
+-        period_start: str,
+-        period_end: str,
+-    ) -> StorageResponseReceipt:
+-        if (
+-            not isinstance(task_id, str)
+-            or not task_id.strip()
+-            or any(marker in task_id for marker in ("/", "?", "#"))
++        self._timeout = timeout_value
++        self._transport_id = secrets.token_hex(16)
++
++    def _http_get(self, path: str) -> tuple[int, bytes, str | None]:
++        """One production GET to the pinned host; never accepts a caller URL."""
++        if not isinstance(path, str) or not (
++            path.startswith(STORAGE_CREATE_ENDPOINT + "?")
++            or (
++                path.startswith("/api/v1/paid_storage/tasks/")
++                and (path.endswith("/status") or path.endswith("/download"))
++            )
+         ):
+-            raise ValueError("invalid_storage_task_id")
+-        clean_task_id = task_id.strip()
+-        if not _valid_storage_period(period_start, period_end):
+-            raise ValueError("Invalid storage period")
+-        path = STORAGE_ENDPOINT.format(taskId=clean_task_id)
+-        url = self._base_url + path
++            raise PaidStorageTransportError("paid_storage_endpoint_not_pinned")
++        url = STORAGE_API_BASE + path
+         headers = {
+             "Authorization": self._token,
+             "x-readonly-method": "true",
+         }
+-        with self._client_factory(timeout=self._timeout) as client:
++        # httpx.Client is created by controlled production code; redirects are
++        # disabled so a 3xx cannot redirect the trusted response to another host.
++        with httpx.Client(timeout=self._timeout, follow_redirects=False) as client:
+             response = client.get(url, headers=headers)
+         status = int(response.status_code)
+@@ -495,31 +615,198 @@
+             content = b""
+         if not isinstance(content, (bytes, bytearray)):
+-            raise ValueError("paid_storage_response_content_not_bytes")
++            raise PaidStorageTransportError("paid_storage_response_content_not_bytes")
+         raw_headers = getattr(response, "headers", {}) or {}
+         content_type = None
+         if hasattr(raw_headers, "get"):
+             content_type = raw_headers.get("content-type") or raw_headers.get("Content-Type")
++        if 300 <= status < 400:
++            raise PaidStorageTransportError(f"paid_storage_redirect_refused:{status}")
++        response_url = getattr(response, "url", None)
++        if response_url is not None:
++            expected = urlsplit(STORAGE_API_BASE)
++            actual = urlsplit(str(response_url))
++            if actual.scheme != expected.scheme or actual.netloc != expected.netloc:
++                raise PaidStorageTransportError("paid_storage_response_url_mismatch")
++        return status, bytes(content), content_type
++
++    def _lookup_lifecycle(self, lifecycle_or_id: Any) -> _LifecycleRecord:
++        lifecycle_id = (
++            lifecycle_or_id.lifecycle_id
++            if isinstance(lifecycle_or_id, PaidStorageLifecycle)
++            else lifecycle_or_id
++        )
++        if not isinstance(lifecycle_id, str) or not lifecycle_id:
++            raise PaidStorageTransportError("paid_storage_lifecycle_unverified")
++        record = _PRODUCTION_LIFECYCLES.get(lifecycle_id)
++        if (
++            record is None
++            or record.transport_id != self._transport_id
++            or record.trust_state != PRODUCTION_TRUST_STATE
++        ):
++            raise PaidStorageTransportError("paid_storage_lifecycle_unverified")
++        return record
++
++    def create_task(self, period_start: str, period_end: str) -> PaidStorageLifecycle:
++        """GET /api/v1/paid_storage for the exact period; bind taskId to it."""
++        if not _valid_storage_period(period_start, period_end):
++            raise ValueError("Invalid storage period")
++        path = STORAGE_CREATE_ENDPOINT + "?" + urlencode({
++            "dateFrom": period_start,
++            "dateTo": period_end,
++        })
++        status, content, _content_type = self._http_get(path)
++        if status != 200:
++            raise PaidStorageTransportError(f"paid_storage_create_failed:{status}")
++        try:
++            payload = json.loads(content.decode("utf-8"))
++        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
++            raise PaidStorageTransportError("paid_storage_create_invalid_json") from exc
++        data = payload.get("data") if isinstance(payload, dict) else None
++        if not isinstance(data, dict):
++            raise PaidStorageTransportError("paid_storage_create_invalid_payload")
++        task_id = _safe_storage_task_id(
++            data.get("taskId"), "paid_storage_create_missing_task_id"
++        )
++        lifecycle_id = secrets.token_hex(16)
++        created_at = _utc_now()
++        record = _LifecycleRecord(
++            lifecycle_id=lifecycle_id,
++            transport_id=self._transport_id,
++            trust_state=PRODUCTION_TRUST_STATE,
++            task_id=task_id,
++            period_start=period_start,
++            period_end=period_end,
++            create_request_path=path,
++            create_response_sha256=hashlib.sha256(content).hexdigest(),
++            create_status=status,
++            created_at=created_at,
++        )
++        if len(_PRODUCTION_LIFECYCLES) >= _LIFECYCLE_REGISTRY_LIMIT:
++            _PRODUCTION_LIFECYCLES.pop(next(iter(_PRODUCTION_LIFECYCLES)))
++        _PRODUCTION_LIFECYCLES[lifecycle_id] = record
++        return _lifecycle_public(record)
++
++    def get_task_status(self, lifecycle_or_id: Any) -> PaidStorageTaskStatus:
++        """GET status for the registered task ID; same task ID must be returned."""
++        record = self._lookup_lifecycle(lifecycle_or_id)
++        path = STORAGE_STATUS_ENDPOINT.format(taskId=record.task_id)
++        status, content, _content_type = self._http_get(path)
++        if status != 200:
++            raise PaidStorageTransportError(f"paid_storage_status_failed:{status}")
++        try:
++            payload = json.loads(content.decode("utf-8"))
++        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
++            raise PaidStorageTransportError("paid_storage_status_invalid_json") from exc
++        data = payload.get("data") if isinstance(payload, dict) else None
++        if not isinstance(data, dict):
++            raise PaidStorageTransportError("paid_storage_status_invalid_payload")
++        if data.get("id") != record.task_id:
++            raise PaidStorageTransportError("paid_storage_status_task_mismatch")
++        task_status = data.get("status")
++        if task_status not in _STORAGE_STATUSES:
++            raise PaidStorageTransportError("paid_storage_status_unsupported")
++        observed_at = _utc_now()
++        digest = hashlib.sha256(content).hexdigest()
++        updated = replace(
++            record,
++            status_current=task_status,
++            status_task_id=record.task_id,
++            status_response_sha256=digest,
++            status_observed_at=observed_at,
++        )
++        _PRODUCTION_LIFECYCLES[record.lifecycle_id] = updated
++        return PaidStorageTaskStatus(
++            lifecycle_id=record.lifecycle_id,
++            task_id=record.task_id,
++            status=task_status,
++            status_response_sha256=digest,
++            observed_at=observed_at,
++            trust_state=PRODUCTION_TRUST_STATE,
++        )
++
++    def wait_for_task_done(
++        self,
++        lifecycle_or_id: Any,
++        *,
++        max_polls: int = 10,
++        poll_interval: float = 0.0,
++    ) -> PaidStorageTaskStatus:
++        """Bound status polling until the same task is observed done."""
++        if type(max_polls) is not int or max_polls < 1:
++            raise ValueError("invalid_paid_storage_max_polls")
++        last: PaidStorageTaskStatus | None = None
++        for attempt in range(max_polls):
++            last = self.get_task_status(lifecycle_or_id)
++            if last.status == "done":
++                return last
++            if last.status in ("purged", "canceled"):
++                raise PaidStorageTransportError(
++                    f"paid_storage_task_not_done:{last.status}"
++                )
++            if poll_interval and attempt < max_polls - 1:
++                time.sleep(max(0.0, float(poll_interval)))
++        raise PaidStorageTransportError(
++            "paid_storage_task_not_done:"
++            + (last.status if last is not None else "unknown")
++        )
++
++    def resolve_lifecycle(
++        self,
++        task_id: str,
++        period_start: str,
++        period_end: str,
++    ) -> PaidStorageLifecycle:
++        """Resolve only a lifecycle created by this trusted transport instance."""
++        clean_task_id = _safe_storage_task_id(task_id)
++        if not _valid_storage_period(period_start, period_end):
++            raise ValueError("Invalid storage period")
++        matches = [
++            record for record in _PRODUCTION_LIFECYCLES.values()
++            if record.transport_id == self._transport_id
++            and record.task_id == clean_task_id
++            and record.period_start == period_start
++            and record.period_end == period_end
++        ]
++        if not matches:
++            raise PaidStorageTransportError("paid_storage_lifecycle_not_verified")
++        return _lifecycle_public(matches[-1])
++
++    def download_task(self, lifecycle_or_id: Any) -> StorageResponseReceipt:
++        """Download for the registered lifecycle task after observed done."""
++        record = self._lookup_lifecycle(lifecycle_or_id)
++        if (
++            record.status_current != "done"
++            or record.status_task_id != record.task_id
++            or not record.status_response_sha256
++        ):
++            raise PaidStorageTransportError("paid_storage_lifecycle_not_done")
++        path = STORAGE_ENDPOINT.format(taskId=record.task_id)
++        status, raw_body, content_type = self._http_get(path)
++        if status not in _STORAGE_TERMINAL_STATUSES:
++            raise PaidStorageTransportError(f"paid_storage_download_failed:{status}")
++        if status == 204 and raw_body:
++            raise PaidStorageTransportError("paid_storage_204_body_not_empty")
++        receipt_id = secrets.token_hex(16)
++        received_at = _utc_now()
++        digest = hashlib.sha256(raw_body).hexdigest()
+         request_context = {
+             "http_method": "GET",
+             "endpoint": STORAGE_ENDPOINT,
+             "path": path,
+-            "task_id": clean_task_id,
+-            "period_start": period_start,
+-            "period_end": period_end,
++            "task_id": record.task_id,
++            "period_start": record.period_start,
++            "period_end": record.period_end,
+             "contract_ref": STORAGE_CONTRACT_REF,
++            "lifecycle_id": record.lifecycle_id,
++            "create_request_path": record.create_request_path,
++            "create_response_sha256": record.create_response_sha256,
++            "status_response_sha256": record.status_response_sha256,
+         }
+-        # Receipt issuance is deliberately inline at the transport boundary:
+-        # there is no module-level minting helper that other application code
+-        # can call to manufacture terminal HTTP provenance without this path.
+-        raw_body = bytes(content)
+-        digest = hashlib.sha256(raw_body).hexdigest()
+-        receipt_id = secrets.token_hex(16)
+-        received_at = _utc_now()
+-        record = _IssuedReceiptRecord(
++        issued = _IssuedReceiptRecord(
+             receipt_id=receipt_id,
+-            issuer="trusted_http_transport",
++            issuer="production_http_transport",
+             method=STORAGE_METHOD,
+             endpoint=STORAGE_ENDPOINT,
+-            task_id=clean_task_id,
++            task_id=record.task_id,
+             request_context=dict(request_context),
+             status=status,
+@@ -529,22 +816,51 @@
+             contract_ref=STORAGE_CONTRACT_REF,
+             received_at=received_at,
++            trust_state=PRODUCTION_TRUST_STATE,
++            lifecycle_id=record.lifecycle_id,
++            create_response_sha256=record.create_response_sha256,
++            status_response_sha256=record.status_response_sha256,
++            transport_id=self._transport_id,
+         )
+         if len(_TRUSTED_RECEIPTS) >= _RECEIPT_REGISTRY_LIMIT:
+             _TRUSTED_RECEIPTS.pop(next(iter(_TRUSTED_RECEIPTS)))
+-        _TRUSTED_RECEIPTS[receipt_id] = record
++        _TRUSTED_RECEIPTS[receipt_id] = issued
++        _PRODUCTION_LIFECYCLES[record.lifecycle_id] = replace(
++            record,
++            download_receipt_ids=record.download_receipt_ids + (receipt_id,),
++        )
+         return StorageResponseReceipt(
+             receipt_id=receipt_id,
+-            issuer=record.issuer,
+-            method=record.method,
+-            endpoint=record.endpoint,
+-            task_id=record.task_id,
+-            request_context=dict(record.request_context),
+-            status=record.status,
+-            body_sha256=record.body_sha256,
+-            body_length=record.body_length,
+-            content_type=record.content_type,
+-            contract_ref=record.contract_ref,
+-            received_at=record.received_at,
++            issuer=issued.issuer,
++            method=issued.method,
++            endpoint=issued.endpoint,
++            task_id=issued.task_id,
++            request_context=dict(issued.request_context),
++            status=issued.status,
++            body_sha256=issued.body_sha256,
++            body_length=issued.body_length,
++            content_type=issued.content_type,
++            contract_ref=issued.contract_ref,
++            received_at=issued.received_at,
+             body=raw_body,
++            trust_state=issued.trust_state,
++            lifecycle_id=issued.lifecycle_id,
++            create_response_sha256=issued.create_response_sha256,
++            status_response_sha256=issued.status_response_sha256,
++        )
++
++    def fetch_download(
++        self,
++        task_id: str,
++        *,
++        period_start: str | None = None,
++        period_end: str | None = None,
++    ) -> StorageResponseReceipt:
++        """Reject direct caller-supplied download; lifecycle is mandatory.
++
++        A caller-supplied task ID/period is not trusted provenance.  Production
++        callers must use create_task -> wait_for_task_done -> download_task.
++        """
++        raise PaidStorageTransportError(
++            "paid_storage_lifecycle_required:direct_download_is_not_allowed"
+         )
+ 
+@@ -558,4 +874,15 @@
+     if isinstance(value, bool) or type(value) is not int:
+         raise ValueError(f"storage_api_field_not_integer:{field_name}")
++
++
++def _storage_api_uint64(value: Any, field_name: str) -> None:
++    """Pinned OpenAPI integer/format uint64: exact int in [0, 2**64-1].
++
++    bool is a Python int subclass and float/string values must not be coerced.
++    """
++    if isinstance(value, bool) or type(value) is not int:
++        raise ValueError(f"storage_api_field_not_integer:{field_name}")
++    if value < 0 or value > UINT64_MAX:
++        raise ValueError(f"storage_api_field_out_of_uint64_range:{field_name}")
+ 
+ 
+@@ -592,8 +919,9 @@
+         _storage_api_number(raw[name], name)
+     for name in (
+-        "officeId", "giId", "chrtId", "nmId", "barcodesCount",
++        "officeId", "giId", "nmId", "barcodesCount",
+         "palletPlaceCode",
+     ):
+         _storage_api_integer(raw[name], name)
++    _storage_api_uint64(raw["chrtId"], "chrtId")
+     for name in (
+         "size", "barcode", "subject", "brand", "vendorCode", "calcType",
+@@ -723,7 +1051,13 @@
+         "issuer", "method", "endpoint", "task_id", "status", "body_sha256",
+         "body_length", "content_type", "contract_ref", "received_at",
++        "trust_state", "lifecycle_id", "create_response_sha256",
++        "status_response_sha256",
+     ):
+         if getattr(receipt, attr, None) != getattr(record, attr):
+             reasons.append("terminal_receipt_registry_mismatch")
++    if receipt.trust_state != PRODUCTION_TRUST_STATE:
++        reasons.append("terminal_receipt_not_production_trust")
++    if record.issuer != "production_http_transport" or record.trust_state != PRODUCTION_TRUST_STATE:
++        reasons.append("terminal_receipt_not_production_trust")
+     if receipt.request_context != record.request_context:
+         reasons.append("terminal_receipt_registry_mismatch")
+@@ -777,4 +1111,60 @@
+         if context.get("contract_ref") != STORAGE_CONTRACT_REF:
+             reasons.append("terminal_request_context_mismatch")
++        if (
++            context.get("lifecycle_id") != receipt.lifecycle_id
++            or context.get("create_response_sha256") != receipt.create_response_sha256
++            or context.get("status_response_sha256") != receipt.status_response_sha256
++        ):
++            reasons.append("terminal_request_context_mismatch")
++    # Lifecycle binding: a receipt is trusted provenance only when it belongs
++    # to a create request issued by this trusted transport, its task ID is the
++    # created task, its period comes from that create request, and status done
++    # was observed for that same task before the download response.
++    lifecycle = (
++        _PRODUCTION_LIFECYCLES.get(receipt.lifecycle_id)
++        if isinstance(receipt.lifecycle_id, str)
++        else None
++    )
++    if (
++        lifecycle is None
++        or lifecycle.trust_state != PRODUCTION_TRUST_STATE
++    ):
++        reasons.append("terminal_lifecycle_unverified")
++    else:
++        if lifecycle.transport_id != record.transport_id:
++            reasons.append("terminal_lifecycle_transport_mismatch")
++        if lifecycle.task_id != receipt.task_id:
++            reasons.append("terminal_lifecycle_task_mismatch")
++        if (
++            lifecycle.period_start != traversal.period_start
++            or lifecycle.period_end != traversal.period_end
++            or (
++                isinstance(context, dict)
++                and (
++                    context.get("period_start") != lifecycle.period_start
++                    or context.get("period_end") != lifecycle.period_end
++                )
++            )
++        ):
++            reasons.append("terminal_lifecycle_period_mismatch")
++        if (
++            lifecycle.create_response_sha256 != receipt.create_response_sha256
++            or not isinstance(context, dict)
++            or context.get("create_request_path") != lifecycle.create_request_path
++        ):
++            reasons.append("terminal_lifecycle_create_mismatch")
++        if (
++            lifecycle.status_current != "done"
++            or lifecycle.status_task_id != receipt.task_id
++            or lifecycle.status_response_sha256 != receipt.status_response_sha256
++            or not isinstance(context, dict)
++            or context.get("status_response_sha256") != lifecycle.status_response_sha256
++        ):
++            reasons.append("terminal_lifecycle_status_not_done")
++        if (
++            record.lifecycle_id != lifecycle.lifecycle_id
++            or record.transport_id != lifecycle.transport_id
++        ):
++            reasons.append("terminal_lifecycle_registry_mismatch")
+     if receipt.status == 204:
+         if body:
+@@ -1230,5 +1620,9 @@
+     terminal_sha = (
+         traversal.terminal_evidence.body_sha256
+-        if isinstance(traversal.terminal_evidence, StorageResponseReceipt)
++        if (
++            terminal_provenance_verified
++            and isinstance(traversal.terminal_evidence, StorageResponseReceipt)
++            and traversal.terminal_evidence.trust_state == PRODUCTION_TRUST_STATE
++        )
+         else None
+     )
+@@ -1363,4 +1757,67 @@
+     if not _valid_storage_period(period_start, period_end):
+         raise ValueError("Invalid storage period")
++    # Explicit offline/test fixture trust state: may exercise normalization and
++    # downstream partial observations, but is NEVER production provenance and
++    # can never produce empty_complete or storage_total=0 for a synthetic 204.
++    if getattr(receipt, "trust_state", None) == OFFLINE_FIXTURE_TRUST_STATE:
++        status = getattr(receipt, "status", None)
++        body = getattr(receipt, "body", None)
++        task_id = getattr(receipt, "task_id", None)
++        fixture_period_ok = (
++            getattr(receipt, "period_start", period_start) == period_start
++            and getattr(receipt, "period_end", period_end) == period_end
++        )
++        if (
++            status in _STORAGE_TERMINAL_STATUSES
++            and isinstance(body, (bytes, bytearray))
++            and isinstance(task_id, str)
++            and task_id.strip()
++            and fixture_period_ok
++            and not (status == 204 and body)
++        ):
++            raw_body = bytes(body)
++            try:
++                rows = (
++                    []
++                    if status == 204
++                    else normalize_paid_storage_payload(raw_body)
++                )
++            except ValueError:
++                rows = None
++            if rows is not None:
++                digest = hashlib.sha256(raw_body).hexdigest()
++                pages = [{
++                    "page_index": 0,
++                    "status": status,
++                    "row_count": len(rows),
++                    "response_sha256": digest,
++                    "transport_receipt_id": getattr(receipt, "receipt_id", None),
++                }]
++                return build_storage_traversal(
++                    rows,
++                    period_start=period_start,
++                    period_end=period_end,
++                    terminal_evidence=receipt,
++                    complete=None,
++                    terminal_status=status,
++                    task_id=task_id.strip(),
++                    document_sha256=digest,
++                    pages=pages,
++                    retrieved_at=getattr(receipt, "received_at", None) or _utc_now(),
++                    evidence_refs=evidence_refs,
++                )
++        return build_storage_traversal(
++            [],
++            period_start=period_start,
++            period_end=period_end,
++            terminal_evidence=receipt,
++            complete=None,
++            terminal_status=(
++                status if status in _STORAGE_TERMINAL_STATUSES else None
++            ),
++            task_id=task_id if isinstance(task_id, str) else None,
++            pages=(),
++            evidence_refs=evidence_refs,
++        )
+     probe = StorageTraversal(
+         period_start=period_start,
+@@ -2151,4 +2608,9 @@
+     "StorageResponseReceipt",
+     "PaidStorageDownloadTransport",
++    "PaidStorageLifecycle",
++    "PaidStorageTaskStatus",
++    "PaidStorageTransportError",
++    "PRODUCTION_TRUST_STATE",
++    "OFFLINE_FIXTURE_TRUST_STATE",
+     "build_storage_traversal",
+     "build_storage_traversal_from_receipt",

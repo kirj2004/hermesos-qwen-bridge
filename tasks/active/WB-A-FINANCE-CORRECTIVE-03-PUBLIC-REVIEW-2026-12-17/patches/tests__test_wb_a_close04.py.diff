@@ -1,0 +1,53 @@
+--- a/tests/test_wb_a_close04.py
++++ b/tests/test_wb_a_close04.py
+@@ -12,4 +12,5 @@
+ 
+ from operations.wizards.core import wb_finance as finance
++from operations.wizards.core import wb_finance_offline as offline
+ from operations.wizards.core.tariff_adapters import WildberriesTariffs
+ from operations.wizards.core.wb_credentials import (
+@@ -85,29 +86,7 @@
+ 
+ def _trusted_empty_204_storage():
+-    class _Resp:
+-        status_code = 204
+-        content = b""
+-        headers = {"content-type": "application/json"}
+-
+-    class _Client:
+-        def __init__(self, *args, **kwargs):
+-            pass
+-
+-        def __enter__(self):
+-            return self
+-
+-        def __exit__(self, *args):
+-            return False
+-
+-        def get(self, url, headers=None):
+-            return _Resp()
+-
+-    transport = finance.PaidStorageDownloadTransport(
+-        "SYNTHETIC-ONLY-TOKEN",
+-        client_factory=_Client,
+-        base_url="https://storage.invalid",
+-    )
+-    receipt = transport.fetch_download(
+-        "synthetic-task", period_start="2026-12-01", period_end="2026-12-07"
++    receipt = offline.offline_receipt(
++        204, b"", task_id="synthetic-task",
++        period=("2026-12-01", "2026-12-07"),
+     )
+     return finance.build_storage_traversal_from_receipt(
+@@ -293,6 +272,9 @@
+ 
+     empty = _trusted_empty_204_storage()
+-    assert empty.completeness_state == "empty_complete"
+-    assert finance.storage_total(empty) == Decimal("0")
++    assert empty.completeness_state == "unavailable"
++    assert finance.storage_total(empty) is None
++    assert finance.storage_validation(empty)[
++        "terminal_transport_provenance_verified"
++    ] is False
+ 
+     outside = _complete_storage([_storage_row(date="2026-12-09")])

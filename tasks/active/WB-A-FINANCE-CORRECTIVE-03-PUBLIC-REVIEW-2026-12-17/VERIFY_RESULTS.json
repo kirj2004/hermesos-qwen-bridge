@@ -1,0 +1,174 @@
+{
+  "result": "PASS",
+  "task": "KIR-70-CORRECTIVE-03",
+  "verified_at_utc": "2026-12-15T20:57:16Z",
+  "python": "3.14.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "checks_total": 31,
+  "checks_passed": 31,
+  "checks_failed": 0,
+  "manifest_entries": 92,
+  "manifest_pin": "b99a01bea9930feb6437c9f696b717cb51caccff28e35d9bbebc8d7f252fcf1a",
+  "checks": [
+    {
+      "name": "manifest_present",
+      "ok": true,
+      "detail": "entries=92"
+    },
+    {
+      "name": "manifest_pin_present_and_matches",
+      "ok": true,
+      "detail": "PIN must equal sha256(MANIFEST.sha256)"
+    },
+    {
+      "name": "manifest_all_files_match",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no_unmanifested_payload_files",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "required_files_present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "targeted_37_passed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "corrective02_19_passed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "heldout_4_passed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "transfer_2_passed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "full_regression_170_passed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "full_regression_no_failed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b4_35_valid",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b4_exit_zero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b4_missing_dependency_fail_closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "transfer_first_run_preserved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "changed_files_rows",
+      "ok": true,
+      "detail": "rows=11"
+    },
+    {
+      "name": "changed_file_hashes_match_working_and_backups",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b3_rows_35_unique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b5_rows_35_unique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b3_all_reconciled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "b5_budget_prohibited_no_call",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "historical_packages_untouched",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "review_primary_report_sha",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "heldout_prediction_sealed",
+      "ok": true,
+      "detail": "2026-12-15T20:51:14Z"
+    },
+    {
+      "name": "heldout_test_copy_matches_sha_file",
+      "ok": true,
+      "detail": "51157b52b868c25a32c91e16b40569d1e7e263d510baafce72fc80bce9a75cb9"
+    },
+    {
+      "name": "heldout_repo_test_matches_copy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "transfer_prediction_present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "transfer_repo_test_matches_copy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "secret_scan_no_hits",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no_git_mutation_declared",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no_live_api_declared",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "secret_scan_hits": [],
+  "errors": [],
+  "independent_review_status": "PENDING",
+  "owner_acceptance_claimed": false,
+  "terminal_result": "READY_FOR_FINAL_INDEPENDENT_REVIEW"
+}

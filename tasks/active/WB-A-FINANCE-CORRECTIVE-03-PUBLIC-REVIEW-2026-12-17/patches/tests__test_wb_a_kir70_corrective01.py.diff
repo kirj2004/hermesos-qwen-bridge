@@ -1,0 +1,54 @@
+--- a/tests/test_wb_a_kir70_corrective01.py
++++ b/tests/test_wb_a_kir70_corrective01.py
+@@ -17,4 +17,5 @@
+ 
+ from operations.wizards.core import wb_finance as finance
++from operations.wizards.core import wb_finance_offline as offline
+ 
+ SHA = "c" * 64
+@@ -90,29 +91,6 @@
+ 
+ def _trusted_empty_204():
+-    class _Resp:
+-        status_code = 204
+-        content = b""
+-        headers = {"content-type": "application/json"}
+-
+-    class _Client:
+-        def __init__(self, *args, **kwargs):
+-            pass
+-
+-        def __enter__(self):
+-            return self
+-
+-        def __exit__(self, *args):
+-            return False
+-
+-        def get(self, url, headers=None):
+-            return _Resp()
+-
+-    transport = finance.PaidStorageDownloadTransport(
+-        "SYNTHETIC-ONLY-TOKEN",
+-        client_factory=_Client,
+-        base_url="https://storage.invalid",
+-    )
+-    receipt = transport.fetch_download(
+-        TASK, period_start=PERIOD[0], period_end=PERIOD[1]
++    receipt = offline.offline_receipt(
++        204, b"", task_id=TASK, period=PERIOD
+     )
+     return finance.build_storage_traversal_from_receipt(
+@@ -493,9 +471,8 @@
+     empty_204 = _trusted_empty_204()
+     empty_view = finance.finance_overview(typed, storage_traversal=empty_204)
+-    assert empty_view["storage_state"] == "actual"
+-    assert empty_view["storage_actual"] == Decimal("0")
+-    assert empty_view["storage_completeness"]["result_kind"] == "empty"
+-    assert empty_view["storage_observed"]["amount"] is None
+-    assert empty_view["storage_observed"]["is_complete_actual_total"] is True
++    assert empty_view["storage_state"] == "unavailable"
++    assert empty_view["storage_actual"] is None
++    assert empty_view["storage_completeness"]["terminal_transport_provenance_verified"] is False
++    assert empty_view["storage_observed"]["is_complete_actual_total"] is False
+ 
+     estimate_view = finance.finance_overview(

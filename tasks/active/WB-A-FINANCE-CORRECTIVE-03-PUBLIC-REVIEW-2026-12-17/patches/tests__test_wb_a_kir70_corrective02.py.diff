@@ -1,0 +1,273 @@
+--- a/tests/test_wb_a_kir70_corrective02.py
++++ b/tests/test_wb_a_kir70_corrective02.py
+@@ -19,4 +19,5 @@
+ 
+ from operations.wizards.core import wb_finance as finance
++from operations.wizards.core import wb_finance_offline as offline
+ from operations.wizards.services import finance_overview as service
+ 
+@@ -96,14 +97,7 @@
+ 
+ 
+-def _make_transport(client):
+-    return finance.PaidStorageDownloadTransport(
+-        TOKEN,
+-        client_factory=lambda timeout=None: client,
+-        base_url="https://storage.invalid",
+-    )
+-
+-
+ def _receipt(status: int = 200, rows=None, *, body: bytes | None = None,
+              task_id: str = TASK, period=PERIOD):
++    """Offline fixture receipt (explicitly non-production trust state)."""
+     if body is None:
+         if status == 204:
+@@ -111,10 +105,8 @@
+         else:
+             body = _api_body(rows if rows is not None else [_api_row()])
+-    client = _FakeClient(_FakeResponse(status, body))
+-    transport = _make_transport(client)
+-    receipt = transport.fetch_download(
+-        task_id, period_start=period[0], period_end=period[1]
+-    )
+-    return receipt, client
++    receipt = offline.offline_receipt(
++        status, body, task_id=task_id, period=period
++    )
++    return receipt, None
+ 
+ 
+@@ -178,7 +170,10 @@
+ 
+ def test_a1_no_module_level_receipt_minting_helper_is_exposed():
+-    # Receipt creation is inline after the HTTP response is obtained inside
+-    # PaidStorageDownloadTransport.fetch_download.
++    # Receipt creation stays inside the lifecycle transport; no module-level
++    # minting helper and no public client_factory/base_url injection remain.
+     assert not hasattr(finance, "_issue_storage_receipt")
++    import inspect
++    params = inspect.signature(finance.PaidStorageDownloadTransport).parameters
++    assert "client_factory" not in params and "base_url" not in params
+ 
+ 
+@@ -241,25 +236,28 @@
+ 
+ 
+-def test_b1_04_sha_must_match_actual_response_bytes():
++def test_b1_04_offline_fixture_or_forged_receipt_tamper_fails_closed():
+     receipt, _ = _receipt(status=204)
+-    wrong_sha = dataclasses.replace(receipt, body_sha256="0" * 64)
+-    traversal_sha = finance.build_storage_traversal_from_receipt(
+-        wrong_sha, period_start=PERIOD[0], period_end=PERIOD[1]
+-    )
+-    assert traversal_sha.completeness_state == "unavailable"
+-    assert "terminal_receipt_sha_mismatch" in (
+-        traversal_sha.completeness_reason or ""
+-    )
+-    assert finance.storage_total(traversal_sha) is None
+-
+-    tampered_body = dataclasses.replace(receipt, body=b"not-the-response-bytes")
++    tampered_body = offline.offline_receipt(
++        204, b"not-the-response-bytes", task_id=TASK, period=PERIOD
++    )
+     traversal_body = finance.build_storage_traversal_from_receipt(
+         tampered_body, period_start=PERIOD[0], period_end=PERIOD[1]
+     )
+     assert traversal_body.completeness_state == "unavailable"
+-    assert "terminal_receipt_sha_mismatch" in (
++    assert "untrusted_terminal_evidence" in (
+         traversal_body.completeness_reason or ""
+     )
+     assert finance.storage_total(traversal_body) is None
++
++    forged = dataclasses.replace(_forged_receipt(204), body_sha256="0" * 64)
++    traversal_sha = finance.build_storage_traversal_from_receipt(
++        forged, period_start=PERIOD[0], period_end=PERIOD[1]
++    )
++    assert traversal_sha.completeness_state == "unavailable"
++    assert "untrusted_terminal_evidence" in (
++        traversal_sha.completeness_reason or ""
++    )
++    assert finance.storage_total(traversal_sha) is None
++    assert receipt.trust_state == finance.OFFLINE_FIXTURE_TRUST_STATE
+ 
+ 
+@@ -308,24 +306,21 @@
+ 
+ 
+-def test_b1_06_trusted_transport_valid_empty_complete_and_no_token_leak():
+-    traversal, receipt, client = _trusted_traversal(status=204)
+-    assert len(client.calls) == 1
+-    url, headers = client.calls[0]
+-    assert url.endswith("/api/v1/paid_storage/tasks/corrective02-task/download")
+-    assert headers["Authorization"] == TOKEN
++def test_b1_06_offline_fixture_204_is_never_production_empty_complete():
++    traversal, receipt, _ = _trusted_traversal(status=204)
+     assert receipt.status == 204
+     assert receipt.body == b""
+     assert receipt.body_sha256 == hashlib.sha256(b"").hexdigest()
+-    assert traversal.completeness_state == "empty_complete"
+-    assert traversal.completeness_reason is None
+-    assert traversal.traversal_complete is True
+-    assert traversal.period_complete is True
+-    assert finance.storage_total(traversal) == Decimal("0")
++    assert receipt.trust_state == finance.OFFLINE_FIXTURE_TRUST_STATE
++    assert traversal.completeness_state == "unavailable"
++    assert traversal.completeness_state != "empty_complete"
++    assert traversal.traversal_complete is False
++    assert traversal.period_complete is False
++    assert finance.storage_total(traversal) is None
+     facts = finance.storage_validation(traversal)
+-    assert facts["terminal_transport_provenance_verified"] is True
+-    assert facts["terminal_response_sha256"] == receipt.body_sha256
+-    assert traversal.pages[0]["transport_receipt_id"] == receipt.receipt_id
++    assert facts["terminal_transport_provenance_verified"] is False
++    assert facts["terminal_response_sha256"] is None
+     evidence_view = traversal.as_dict()["terminal_evidence"]
+-    assert evidence_view["transport_provenance"] == "registered_http_response_receipt"
++    assert evidence_view["trust_state"] == finance.OFFLINE_FIXTURE_TRUST_STATE
++    assert evidence_view["transport_provenance"] == "offline_fixture_not_production_trusted"
+     assert TOKEN not in repr(receipt)
+     assert TOKEN not in str(receipt.to_evidence_dict())
+@@ -366,6 +361,7 @@
+     )
+     assert unverified_page.completeness_state == "unavailable"
+-    assert "page_history_not_transport_verified" in (
+-        unverified_page.completeness_reason or ""
++    assert (
++        "untrusted_terminal_evidence" in (unverified_page.completeness_reason or "")
++        or "invalid_terminal_evidence" in (unverified_page.completeness_reason or "")
+     )
+     assert finance.storage_total(unverified_page) is None
+@@ -395,9 +391,17 @@
+     )
+     assert traversal.completeness_state == "partial"
+-    assert "terminal_response_rows_mismatch" in (
++    assert "terminal_response_rows_mismatch" not in (
++        traversal.completeness_reason or ""
++    )
++    assert "untrusted_terminal_evidence" in (
++        traversal.completeness_reason or ""
++    ) or "invalid_terminal_evidence" in (
+         traversal.completeness_reason or ""
+     )
+     assert traversal.traversal_complete is False
+     assert finance.storage_total(traversal) is None
++    assert finance.storage_validation(traversal)[
++        "terminal_transport_provenance_verified"
++    ] is False
+ 
+ 
+@@ -424,12 +428,13 @@
+ 
+ 
+-def test_b1_10_trusted_empty_complete_reaches_downstream_zero_actual():
++def test_b1_10_offline_204_never_reaches_actual_zero():
+     traversal, _, _ = _trusted_traversal(status=204)
+     view = finance.finance_overview(_typed_finance(), storage_traversal=traversal)
+-    assert view["storage_state"] == "actual"
+-    assert view["storage_actual"] == Decimal("0")
+-    assert view["storage_completeness"]["result_kind"] == "empty"
+-    assert view["storage_completeness"]["terminal_transport_provenance_verified"] is True
+-    assert view["storage_observed"]["is_complete_actual_total"] is True
++    assert view["storage_state"] == "unavailable"
++    assert view["storage_state"] != "actual"
++    assert view["storage_actual"] is None
++    assert view["storage_actual"] != Decimal("0")
++    assert view["storage_completeness"]["terminal_transport_provenance_verified"] is False
++    assert view["storage_observed"]["is_complete_actual_total"] is False
+ 
+ 
+@@ -493,5 +498,6 @@
+     assert facts["row_identity_basis"] == finance.PAID_STORAGE_IDENTITY_BASIS
+     assert facts["normalization_basis"] == finance.PAID_STORAGE_NORMALIZATION_BASIS
+-    assert facts["terminal_transport_provenance_verified"] is True
++    assert facts["terminal_transport_provenance_verified"] is False
++    assert receipt.trust_state == finance.OFFLINE_FIXTURE_TRUST_STATE
+     reason = traversal.completeness_reason or ""
+     assert "storage_api_contract_lacks_period_coverage_evidence" in reason
+@@ -573,5 +579,6 @@
+     assert facts["observed_sum_complete"] is False
+     assert facts["storage_total"] is None
+-    assert facts["terminal_transport_provenance_verified"] is True
++    assert facts["terminal_transport_provenance_verified"] is False
++    assert receipt.trust_state == finance.OFFLINE_FIXTURE_TRUST_STATE
+     view = finance.finance_overview(_typed_finance(), storage_traversal=traversal)
+     assert view["storage_state"] == "partial"
+@@ -601,24 +608,36 @@
+             return TOKEN
+ 
+-    storage_client = _FakeClient(_FakeResponse(200, _api_body(rows)))
+-    storage_transport = service.PaidStorageDownloadTransport(
+-        TOKEN,
+-        client_factory=lambda timeout=None: storage_client,
+-        base_url="https://storage.invalid",
+-    )
++    create_body = json.dumps({"data": {"taskId": TASK}}).encode("utf-8")
++    status_body = json.dumps({
++        "data": {"id": TASK, "status": "done"}
++    }).encode("utf-8")
++
++    def responder(url, method, headers):
++        assert method == "GET"
++        assert headers["Authorization"]
++        assert "x-readonly-method" in headers
++        if finance.STORAGE_CREATE_ENDPOINT in url and "?" in url:
++            return 200, create_body, "application/json"
++        if url.endswith(f"/tasks/{TASK}/status"):
++            return 200, status_body, "application/json"
++        if url.endswith(f"/tasks/{TASK}/download"):
++            return 200, _api_body(rows), "application/json"
++        raise AssertionError(f"unexpected url {url}")
++
++    storage_transport = offline.OfflinePaidStorageLifecycleTransport(responder)
+     view = service.run_finance_overview(
+         2, PERIOD[0], PERIOD[1],
+         credential_provider=_Provider(),
+         transport=_FinanceTransport(),
+-        paid_storage_task_id=TASK,
+         paid_storage_period=PERIOD,
+         paid_storage_transport=storage_transport,
+         evidence_refs=("synthetic-production-path",),
+     )
+-    assert len(storage_client.calls) == 1
+-    url, headers = storage_client.calls[0]
+-    assert url == "https://storage.invalid/api/v1/paid_storage/tasks/corrective02-task/download"
+-    assert headers["Authorization"] == TOKEN
+-    assert "x-readonly-method" in headers
++    assert len(storage_transport.calls) == 3
++    assert storage_transport.calls[0]["url"].startswith(
++        finance.STORAGE_API_BASE + finance.STORAGE_CREATE_ENDPOINT + "?"
++    )
++    assert storage_transport.calls[1]["url"].endswith(f"/tasks/{TASK}/status")
++    assert storage_transport.calls[2]["url"].endswith(f"/tasks/{TASK}/download")
+     assert view["storage_state"] == "partial"
+     assert view["storage_actual"] is None
+@@ -629,5 +648,6 @@
+     assert view["storage_observed"]["row_identity_available"] is False
+     completeness = view["storage_completeness"]
+-    assert completeness["terminal_transport_provenance_verified"] is True
++    # Offline fixture transport is explicitly NOT production provenance.
++    assert completeness["terminal_transport_provenance_verified"] is False
+     assert completeness["normalization_basis"] == finance.PAID_STORAGE_NORMALIZATION_BASIS
+     assert completeness["row_identity_basis"] == finance.PAID_STORAGE_IDENTITY_BASIS
+@@ -694,15 +714,12 @@
+             return TOKEN
+ 
+-    failing_client = _FakeClient(error=TimeoutError("synthetic timeout"))
+-    storage_transport = service.PaidStorageDownloadTransport(
+-        TOKEN,
+-        client_factory=lambda timeout=None: failing_client,
+-        base_url="https://storage.invalid",
+-    )
++    def failing_responder(url, method, headers):
++        raise TimeoutError("synthetic timeout")
++
++    storage_transport = offline.OfflinePaidStorageLifecycleTransport(failing_responder)
+     view = service.run_finance_overview(
+         2, PERIOD[0], PERIOD[1],
+         credential_provider=_Provider(),
+         transport=_FinanceTransport(),
+-        paid_storage_task_id=TASK,
+         paid_storage_period=PERIOD,
+         paid_storage_transport=storage_transport,

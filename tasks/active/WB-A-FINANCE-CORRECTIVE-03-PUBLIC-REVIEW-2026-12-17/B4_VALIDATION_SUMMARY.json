@@ -1,0 +1,18 @@
+{
+  "schema_sha256": "d64f26dd79fa8c8cd3835bfba5640cf708b8565852dbdaea1c3a7f2098f1eccb",
+  "validate_schema_py_sha256": "60dc5b0b6721a38edaa683bef35afdb309beccf7ab8412b7186bb34924d6ba23",
+  "python": "3.14.9 (main, Oct 21 2026, 17:48:58) [MSC v.1944 64 bit (AMD64)]",
+  "jsonschema": "4.26.0",
+  "records_total": 35,
+  "records_valid": 35,
+  "records_invalid": 0,
+  "result": "PASS",
+  "exit_code": 0,
+  "missing_dependency": {
+    "result": "FAIL",
+    "error": "jsonschema_not_installed",
+    "detail": "No module named 'jsonschema'",
+    "actual_jsonschema_executed": false,
+    "exit_code": 2
+  }
+}

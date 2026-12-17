@@ -1,0 +1,22 @@
+{
+  "record": "CORRECTIVE-03 sealed held-out prediction",
+  "written_at_utc": "2026-12-15T20:51:14Z",
+  "author": "AI Director EXE-001 (implementer; not self-graded)",
+  "test_file_to_create": "tests/test_wb_a_corrective03_heldout.py",
+  "status": "SEALED_BEFORE_TEST_SOURCE_CREATION",
+  "separate_from_historical": "Does not rewrite or replace old EXE001_HELD_OUT_TEST.md / [SOURCE_LOG_NOT_PUBLISHED:test_heldout.log]; old conflict preserved.",
+  "predictions": {
+    "test_c03_heldout_production_lifecycle_polling_new_processing_done_and_partial_rows": {
+      "expected": "status polling observes new -> processing -> done for created task; production receipt trusted; traversal partial; terminal_transport_provenance_verified=true; observed_storage_sum=61.00; storage_total=None; traversal_complete=false"
+    },
+    "test_c03_heldout_offline_fixture_204_never_empty_complete": {
+      "expected": "offline fixture lifecycle create/status done/download 204 gives trust_state=offline_fixture; traversal unavailable; terminal_provenance false; storage_total None; finance_overview storage_state != actual and storage_actual != Decimal('0')"
+    },
+    "test_c03_heldout_uint64_unseen_interior_and_overflow": {
+      "expected": "chrtId values 0, 2**64-2, 12345678901234567890 accepted; 2**64, 2**64+1, '18446744073709551615', True rejected"
+    },
+    "test_c03_heldout_receipt_status_sha_tamper_fails_closed": {
+      "expected": "production receipt with status_response_sha256 replaced fails closed: completeness_state in partial/unavailable; traversal_complete=false; storage_total=None; terminal_transport_provenance_verified=false"
+    }
+  }
+}

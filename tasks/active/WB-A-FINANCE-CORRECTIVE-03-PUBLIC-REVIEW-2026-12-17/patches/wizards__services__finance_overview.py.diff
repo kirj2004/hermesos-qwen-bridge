@@ -1,0 +1,103 @@
+--- a/wizards/services/finance_overview.py
++++ b/wizards/services/finance_overview.py
+@@ -90,26 +90,15 @@
+ 
+ class PaidStorageDownloadTransport(finance.PaidStorageDownloadTransport):
+-    """Production HTTP transport wrapper for paidStorage/download.
+-
+-    It resolves a provider token in memory, delegates byte-level receipt
+-    issuance to the core trusted transport boundary and never invents a hash.
++    """Production paidStorage lifecycle transport; no injectable client/URL.
++
++    The provider token is held in memory only.  Host, endpoints, HTTP client
++    creation and receipt issuance stay inside the core production transport;
++    no client_factory or base_url parameter is exposed here.
+     """
+ 
+-    def __init__(
+-        self,
+-        token: str,
+-        *,
+-        client_factory: Callable[..., Any] | None = None,
+-        base_url: str = PAID_STORAGE_API_BASE,
+-        timeout: float = 60.0,
+-    ) -> None:
++    def __init__(self, token: str, *, timeout: float = 60.0) -> None:
+         if not isinstance(token, str) or not token.strip():
+             raise CredentialProviderError("empty_paid_storage_token")
+-        super().__init__(
+-            token,
+-            client_factory=client_factory or httpx.Client,
+-            base_url=base_url,
+-            timeout=timeout,
+-        )
++        super().__init__(token, timeout=timeout)
+ 
+ 
+@@ -155,4 +144,5 @@
+     paid_storage_period: tuple[str, str] | None = None,
+     paid_storage_transport: Any | None = None,
++    paid_storage_max_polls: int = 10,
+     evidence_refs: tuple[str, ...] = (),
+     max_pages: int = 100,
+@@ -206,7 +196,11 @@
+     )
+ 
+-    if paid_storage_task_id is not None and storage_traversal is not None:
+-        raise ValueError("Provide either storage_traversal or paid_storage_task_id, not both")
+-    if paid_storage_task_id is not None:
++    if storage_traversal is not None and (
++        paid_storage_task_id is not None or paid_storage_period is not None
++    ):
++        raise ValueError(
++            "Provide either storage_traversal or paidStorage lifecycle parameters, not both"
++        )
++    if paid_storage_task_id is not None or paid_storage_period is not None:
+         if paid_storage_period is None:
+             storage_start, storage_end = start, end
+@@ -223,16 +217,36 @@
+             else:
+                 storage_transport = paid_storage_transport
+-                setter = getattr(storage_transport, "set_token", None)
+-                if callable(setter):
+-                    setter(token)
+-            receipt = storage_transport.fetch_download(
+-                paid_storage_task_id,
+-                period_start=storage_start,
+-                period_end=storage_end,
++            trust_state = getattr(storage_transport, "trust_state", None)
++            if trust_state not in (
++                finance.PRODUCTION_TRUST_STATE,
++                finance.OFFLINE_FIXTURE_TRUST_STATE,
++            ):
++                raise finance.PaidStorageTransportError(
++                    "paid_storage_transport_trust_state_unsupported"
++                )
++            if paid_storage_task_id is not None:
++                # Resuming is allowed only for a lifecycle created by this
++                # trusted transport instance with the same task ID and period.
++                lifecycle = storage_transport.resolve_lifecycle(
++                    paid_storage_task_id, storage_start, storage_end
++                )
++            else:
++                # Caller-supplied period is only the create-request input; the
++                # returned task ID and exact period are bound by the transport.
++                lifecycle = storage_transport.create_task(
++                    storage_start, storage_end
++                )
++            status = storage_transport.wait_for_task_done(
++                lifecycle.lifecycle_id, max_polls=paid_storage_max_polls
+             )
++            if status.status != "done":
++                raise finance.PaidStorageTransportError(
++                    "paid_storage_lifecycle_not_done"
++                )
++            receipt = storage_transport.download_task(lifecycle.lifecycle_id)
+             storage_traversal = finance.build_storage_traversal_from_receipt(
+                 receipt,
+-                period_start=storage_start,
+-                period_end=storage_end,
++                period_start=lifecycle.period_start,
++                period_end=lifecycle.period_end,
+                 evidence_refs=evidence_refs,
+             )

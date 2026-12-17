@@ -1,0 +1,13 @@
+{
+  "record": "CORRECTIVE-03 transfer retest prediction",
+  "written_at_utc": "2026-12-15T20:51:33Z",
+  "author": "AI Director EXE-001 (implementer; not self-graded)",
+  "test_file_to_create": "tests/test_wb_a_corrective03_transfer.py",
+  "unfamiliar_method": "getV1SupplierOrders (not among the 35 WB-A method records; selected from pinned 12-reports.yaml)",
+  "honesty_note": "Contract facts for getV1SupplierOrders were inspected while designing the retest; this is a correction/retest and transfer-practice test, not a blinded first-attempt prediction. Historical transfer 001 FAIL and transfer 003 PARTIAL are preserved unchanged.",
+  "expected": {
+    "test_c03_transfer_supplier_sales_corrections_from_sealed_003": "GET path, required dateFrom, optional flag only (no dateTo/page/limit), FlagSales 80000 cap, array SalesItem, no currency field",
+    "test_c03_transfer_unfamiliar_supplier_orders_contract": "GET /api/v1/supplier/orders, required dateFrom with lastChangeDate semantics, optional flag via FlagOrders with 80000 cap and flag=1 date semantics, no dateTo/page/limit/requestBody, HeaderApiKey auth, 200 array OrdersItem, no currency field, 400/401/402/403/429, 90-day retention and 30-minute refresh, empty [] exhaustion with lastChangeDate cursor advice",
+    "expected_result": "all assertions pass (self-reported only; independent grade PENDING)"
+  }
+}

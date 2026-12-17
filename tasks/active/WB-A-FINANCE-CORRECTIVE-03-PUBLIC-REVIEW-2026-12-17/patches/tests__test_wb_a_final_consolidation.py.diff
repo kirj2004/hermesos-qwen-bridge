@@ -1,0 +1,56 @@
+--- a/tests/test_wb_a_final_consolidation.py
++++ b/tests/test_wb_a_final_consolidation.py
+@@ -13,4 +13,5 @@
+ 
+ from operations.wizards.core import wb_finance as finance
++from operations.wizards.core import wb_finance_offline as offline
+ 
+ SHA = "a" * 64
+@@ -78,29 +79,6 @@
+ 
+ def _trusted_empty_204_receipt():
+-    class _Resp:
+-        status_code = 204
+-        content = b""
+-        headers = {"content-type": "application/json"}
+-
+-    class _Client:
+-        def __init__(self, *args, **kwargs):
+-            pass
+-
+-        def __enter__(self):
+-            return self
+-
+-        def __exit__(self, *args):
+-            return False
+-
+-        def get(self, url, headers=None):
+-            return _Resp()
+-
+-    transport = finance.PaidStorageDownloadTransport(
+-        "SYNTHETIC-ONLY-TOKEN",
+-        client_factory=_Client,
+-        base_url="https://storage.invalid",
+-    )
+-    return transport.fetch_download(
+-        TASK, period_start="2026-12-01", period_end="2026-12-07"
++    return offline.offline_receipt(
++        204, b"", task_id=TASK, period=("2026-12-01", "2026-12-07")
+     )
+ 
+@@ -189,10 +167,11 @@
+ def test_documented_empty_204_is_empty_complete_but_empty_200_is_not():
+     empty_204 = _trusted_empty_204()
+-    assert empty_204.completeness_state == "empty_complete"
+-    assert empty_204.completeness_reason is None
+-    assert finance.storage_total(empty_204) == Decimal("0")
++    # Offline fixture 204 is explicitly non-production trust and never empty_complete.
++    assert empty_204.completeness_state == "unavailable"
++    assert "untrusted_terminal_evidence" in (empty_204.completeness_reason or "")
++    assert finance.storage_total(empty_204) is None
+     assert finance.storage_validation(empty_204)[
+         "terminal_transport_provenance_verified"
+-    ] is True
++    ] is False
+ 
+     empty_200 = _build([], pages=_pages(row_count=0))

@@ -1,9 +1,9 @@
 # HermesOS Qwen Bridge — Current State
 
 - **Document ID:** QWB-CURRENT-001
-- **Version:** 0.2.0
-- **Status:** SCAFFOLDING PUBLISHED / ACCESS TEST PENDING
-- **Updated:** 2026-12-16
+- **Version:** 0.3.0
+- **Status:** REVIEW MIRROR PUBLISHED / QWEN ACCESS TEST PENDING
+- **Updated:** 2026-12-17
 
 ## Purpose
 
@@ -17,13 +17,13 @@ This is the current entry point for Qwen when using the public exchange reposito
 | Public raw-file access by Qwen | Not yet tested against this repository |
 | Qwen operating instructions | Published |
 | Document publication rules | Published |
-| Approved HermesOS project documents | None published |
+| Approved HermesOS project documents | One sanitized review mirror in a dedicated branch; not canonical project documentation |
 | Active Qwen tasks | None |
 | Operational integration | Not authorized |
 
 ## Project status boundary
 
-HermesOS M0 remains **OPEN / NOT ACCEPTED**. M1 remains **NOT STARTED**. Detailed progress figures and operational evidence are intentionally not mirrored here until reconciled against the canonical project register and explicitly approved for publication.
+HermesOS M0 remains **OPEN / NOT ACCEPTED**. M1 remains **NOT STARTED**. A one-off sanitized WB-A review mirror is published in this branch for owner-requested static review; it is not a canonical project status mirror.
 
 ## Read sequence
 
@@ -35,7 +35,7 @@ HermesOS M0 remains **OPEN / NOT ACCEPTED**. M1 remains **NOT STARTED**. Detaile
 
 ## Current task queue
 
-No active tasks are published.
+One owner-approved, read-only static review task is published under tasks/active/WB-A-FINANCE-CORRECTIVE-03-PUBLIC-REVIEW-2026-12-17/. This is a review copy, not a canonical status mirror.
 
 ## Source authority
 
