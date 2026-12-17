@@ -1,24 +1,98 @@
 {
   "manifest_id": "QWB-MANIFEST-001",
-  "version": "0.2.0",
-  "updated": "2026-12-16",
+  "version": "0.3.0",
+  "updated": "2026-12-17",
   "repository": "https://github.com/kirj2004/hermesos-qwen-bridge",
   "default_branch": "main",
   "publication_policy": "explicit-owner-approved-public-materials-only",
   "authority": "public-exchange-copy-not-source-of-truth",
   "entries": [
-    {"path": "README.md", "type": "entrypoint", "status": "published", "version": "0.2.0"},
-    {"path": "CURRENT_STATE.md", "type": "status", "status": "published", "version": "0.2.0"},
-    {"path": "instructions/QWEN_README.md", "type": "instruction", "status": "published", "version": "1.0.0"},
-    {"path": "instructions/DOCUMENT_RULES.md", "type": "policy", "status": "published", "version": "1.0.0"},
-    {"path": "tasks/active/README.md", "type": "index", "status": "empty"},
-    {"path": "tasks/completed/README.md", "type": "index", "status": "empty"},
-    {"path": "knowledge/architecture/README.md", "type": "index", "status": "empty"},
-    {"path": "knowledge/api/README.md", "type": "index", "status": "empty"},
-    {"path": "knowledge/workflows/README.md", "type": "index", "status": "empty"},
-    {"path": "knowledge/decisions/README.md", "type": "index", "status": "empty"},
-    {"path": "evidence/approved/README.md", "type": "index", "status": "empty"},
-    {"path": "archive/README.md", "type": "index", "status": "empty"}
+    {
+      "path": "README.md",
+      "type": "entrypoint",
+      "status": "published",
+      "version": "0.2.0"
+    },
+    {
+      "path": "CURRENT_STATE.md",
+      "type": "status",
+      "status": "published",
+      "version": "0.2.0"
+    },
+    {
+      "path": "instructions/QWEN_README.md",
+      "type": "instruction",
+      "status": "published",
+      "version": "1.0.0"
+    },
+    {
+      "path": "instructions/DOCUMENT_RULES.md",
+      "type": "policy",
+      "status": "published",
+      "version": "1.0.0"
+    },
+    {
+      "path": "tasks/active/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "tasks/completed/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "knowledge/architecture/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "knowledge/api/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "knowledge/workflows/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "knowledge/decisions/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "evidence/approved/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "archive/README.md",
+      "type": "index",
+      "status": "empty"
+    },
+    {
+      "path": "tasks/active/WB-A-FINANCE-CORRECTIVE-03-PUBLIC-REVIEW-2026-12-17/README.md",
+      "type": "owner-approved-review-task",
+      "status": "published",
+      "version": "1.0.0"
+    },
+    {
+      "path": "tasks/active/WB-A-FINANCE-CORRECTIVE-03-PUBLIC-REVIEW-2026-12-17/QWEN_REVIEW_PROMPT.md",
+      "type": "task-instructions",
+      "status": "published",
+      "version": "1.0.0"
+    },
+    {
+      "path": "tasks/active/WB-A-FINANCE-CORRECTIVE-03-PUBLIC-REVIEW-2026-12-17/PUBLICATION_MANIFEST.sha256",
+      "type": "integrity-manifest",
+      "status": "published"
+    },
+    {
+      "path": "tasks/active/WB-A-FINANCE-CORRECTIVE-03-PUBLIC-REVIEW-2026-12-17/SOURCE_MANIFEST.sha256",
+      "type": "source-provenance",
+      "status": "published"
+    }
   ],
   "not_published": [
     "credentials or secret references",
@@ -27,5 +101,6 @@
     "unapproved HermesOS source documents",
     "unreviewed operational logs"
   ],
-  "qwen_raw_access_test": "PENDING"
+  "qwen_raw_access_test": "PENDING",
+  "review_branch": "review/wb-a-finance-corrective03-2026-12-17"
 }
