@@ -41,7 +41,7 @@
       "type": "task-package",
       "status": "published",
       "branch": "review/hermesos-architecture-foundation-2026-12-18",
-      "files": 36
+      "files": 37
     },
     {
       "path": "tasks/completed/README.md",
