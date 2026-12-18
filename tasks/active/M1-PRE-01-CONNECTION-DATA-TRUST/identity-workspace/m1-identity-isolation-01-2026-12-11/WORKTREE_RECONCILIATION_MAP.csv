@@ -1,0 +1,38 @@
+path,change_group,in_m0_commits,in_ops_worktree,overlap,change_kind,conflict_note,evidence,action_class
+.gitignore,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/api/auth.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/api/dashboard.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/api/recommendations.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/db.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/portal_onboarding.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/sync.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/webhooks_yookassa.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+docs/CURRENT_STATE.md,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+migrations/env.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+portal/lib/api/endpoints.ts,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/conftest.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_admin.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_agent_core.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_ai_daily_limits.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_backup.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_free_audit.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_margin_contract.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_marketplace_adapter.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_migrations.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_migrations_drift.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_onboarding.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_payment_provider_recurring.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_recurring.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_s01_tariffs_integration.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_site_events.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_subscription.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_tbank_client.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_workspaces.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+tests/test_yookassa_client.py,both branches,yes (M0 commits),M (uncommitted),YES,semantic overlap,content differs by line; merge-tree reports no textual conflict,see file diff,MANUAL REVIEW BEFORE PORT
+crm_app/workspace_access.py,workspace/auth refactor,NO,?? untracked,NO (not in M0 commits),adds new module,new module + tests must land together,SSOT for resolver,PORT WITH tests/test_workspace_access.py
+tests/test_workspace_access.py,workspace/auth refactor,NO,?? untracked,NO,6 resolver tests,none,resolver behaviour,PORT
+crm_app/auth_helpers.py,workspace/auth refactor,NO,M,NO,refactor -67 lines moved to resolver,auth call sites,token validation path,PORT AFTER auth.py
+crm_app/api/workspaces.py,workspace/auth refactor,NO,M,NO,team/workspace endpoints,resolver,membership API,PORT
+crm_app/trial_orchestrator.py,workspace/auth refactor,NO,M,NO,trial activation removed,auth,trial flow,PORT WITH product decision
+crm_app/site_event_context.py,workspace/auth refactor,NO,?? or M,NO,fail-closed event tenant,resolver,event writes,PORT
+crm_app/pdn/egress.py,workspace/auth refactor,NO,M,NO,workspace in PDN egress,resolver,PII transfer log,PORT LAST
