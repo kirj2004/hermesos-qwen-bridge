@@ -1,6 +1,6 @@
 {
   "manifest_id": "QWB-MANIFEST-001",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "updated": "2026-12-18",
   "repository": "https://github.com/kirj2004/hermesos-qwen-bridge",
   "default_branch": "main",
@@ -11,13 +11,13 @@
       "path": "README.md",
       "type": "entrypoint",
       "status": "published",
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     {
       "path": "CURRENT_STATE.md",
       "type": "status",
       "status": "published",
-      "version": "0.3.0"
+      "version": "0.4.0"
     },
     {
       "path": "instructions/QWEN_README.md",
@@ -42,6 +42,20 @@
       "status": "published",
       "branch": "review/hermesos-architecture-foundation-2026-12-18",
       "files": 37
+    },
+    {
+      "path": "tasks/active/HERMESOS-ARCHITECTURE-RECONCILIATION-REVIEW-02/",
+      "type": "task-package",
+      "status": "published",
+      "branch": "review/hermesos-architecture-reconciliation-2026-12-18"
+    },
+    {
+      "path": "tasks/active/M1-PRE-01-CONNECTION-DATA-TRUST/",
+      "type": "task-package",
+      "status": "published_prepared_not_dispatched",
+      "branch": "review/m1-pre-01-connection-data-trust-2026-12-18",
+      "files": 62,
+      "linear_issue": "KIR-55"
     },
     {
       "path": "tasks/completed/README.md",
