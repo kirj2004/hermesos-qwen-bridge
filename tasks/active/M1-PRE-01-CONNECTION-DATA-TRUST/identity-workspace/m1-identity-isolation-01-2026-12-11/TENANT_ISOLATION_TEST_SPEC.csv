@@ -1,0 +1,23 @@
+id,threat,precondition,expected_safe_behaviour,pass_criterion,existing_coverage,missing_test,severity
+TI-01,Read another tenant's shop by id,A requests shop_id of B,"403/404, no payload","status in (403,404) and body has no shop fields",test_integrations_tenant_isolation.py,none,HIGH
+TI-02,Substitute product id / sku id,A calls unit-econ or media with B's sku,404 or A-scoped data only,no B identifiers in response,_resolve_* helpers take user id,explicit test,HIGH
+TI-03,Substitute order id,A reads B's order by id,"no endpoint exists; if added, must be tenant-scoped",no cross-tenant read possible,none (no by-id order read),guard test for future endpoints,HIGH
+TI-04,Finance summary for foreign shop_uid,A passes B's shop_uid,"403/404, totals exclude B",no B numbers in totals,modules.py owner_key filter,explicit test,HIGH
+TI-05,Scan trigger for foreign shop,A posts /scan/{B_shop_id},403,"status 403, no task scheduled",recommendations.py:818-821,test,MEDIUM
+TI-06,Upload/write without workspace,A creates object with NULL tenant,rejected,row not created with NULL tenant in marketplace scope,none — tenant_id nullable everywhere,test + constraint,HIGH
+TI-07,Change workspace of existing object,A patches workspace_id,ignored/rejected,"workspace_id unchanged, 400",no marketplace endpoint accepts it,test,MEDIUM
+TI-08,Exploit nullable tenant_id,A relies on NULL rows being visible,NULL rows never cross tenant,no foreign NULL row returned,none — tenant_id unused,test after backfill,CRITICAL
+TI-09,Background task with stale context,membership revoked during sync,task aborts or stays inside original tenant,no rows written for the revoked tenant,none,test,MEDIUM
+TI-10,Export crosses workspace,A exports with B filter,export scoped to A,file has only A rows,export uses owner_key,test,HIGH
+TI-11,Import crosses workspace,A imports B's ids,"foreign ids rejected, no overwrite",B rows unchanged,master_products 324 foreign check,test for cost import,HIGH
+TI-12,Endpoint without tenant context,A calls a route with no owner filter added,deny by default,new route cannot be reachable unscoped (route table test),none — convention only,route-inventory test,CRITICAL
+TI-13,Cache leak between workspaces,shared in-process cache keyed by shop only,keys include tenant,no cross-tenant hit,no shared cache found for marketplace data,inventory + test,LOW
+TI-14,Child row with conflicting parent,"sku.product_id of B, shop_id of A",rejected,row not created,FKs enforced but pair not constrained,test,MEDIUM
+TI-15,Search returns foreign rows,search by name across tenants,only own rows,result set subset of own ids,search paths are user-scoped,test,MEDIUM
+TI-16,Aggregate analytics leak,dashboard aggregate includes B,aggregates scoped,totals match A-only recomputation,dashboard owner filters,test,HIGH
+TI-17,Stale shop->workspace mapping,shop moved/owner changed,access follows current mapping,old owner loses access immediately,no mapping exists,test after binding,HIGH
+TI-18,Orphan shop,shop with deleted user,"inaccessible, not returned to anyone",no endpoint returns it,no orphan handling,test,MEDIUM
+TI-19,Retry after partial failure,job retried with different tenant ctx,same tenant or abort,no cross-tenant write,none,test,MEDIUM
+TI-20,Bulk operation across workspaces,bulk ids from A and B,all-or-nothing scoped to A,"B rows unchanged, 403",none — no bulk endpoints found,test when added,HIGH
+TI-21,Order with ghost shop_uid,row inserted with unknown shop_uid,rejected at DB level,insert fails,NO FK on marketplace_orders (probe P10 allowed),constraint + test,HIGH
+TI-22,Existence oracle,probe random shop ids for 403 vs 404,constant response,no distinguishable foreign existence,_shop_exists_any_owner returns 403 for foreign,response-normalisation test,LOW
