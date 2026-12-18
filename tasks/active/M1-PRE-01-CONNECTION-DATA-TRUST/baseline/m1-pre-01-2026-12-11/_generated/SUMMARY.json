@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-11T16:36:31.988161+00:00",
+  "package": "C:\\ПРОЕКТЫ\\HermesOS\\operations\\docs\\session_artifacts\\m1-pre-01-2026-12-11",
+  "cells": 23,
+  "cells_with_unresolved_refs": 0,
+  "cells_without_evidence_file": 8,
+  "cells_with_tests": 21,
+  "status_bucket": {
+    "LIVE PARTIAL": 3,
+    "TESTED(REPORTED)": 10,
+    "IMPLEMENTED": 14,
+    "PARTIAL": 5,
+    "LIVE VERIFIED": 1,
+    "NOT VERIFIED": 4,
+    "NOT FOUND": 2,
+    "NO SOURCE": 2,
+    "BLOCKED": 2,
+    "CONFLICT": 1
+  },
+  "crosswalk_rows": 28,
+  "crosswalk_missing_paths": 0,
+  "worktrees": {
+    "M0": {
+      "path": "C:\\Users\\kirj2\\.codex\\worktrees\\m0-summary-pr\\m0-seller-summary-2026-12-02",
+      "head": "700eb1a0b61d1781e64f100e0940433f67a95acf",
+      "branch": "codex/m0-api-capability",
+      "dirty_entries": 161
+    },
+    "OPS": {
+      "path": "C:\\ПРОЕКТЫ\\HermesOS\\operations",
+      "head": "4c7fa3b8f8e44462ae0874af3bb379e72ebb210e",
+      "branch": "work/p0-5-r9-egress-control-2026-11-24",
+      "dirty_entries": 585
+    }
+  }
+}
