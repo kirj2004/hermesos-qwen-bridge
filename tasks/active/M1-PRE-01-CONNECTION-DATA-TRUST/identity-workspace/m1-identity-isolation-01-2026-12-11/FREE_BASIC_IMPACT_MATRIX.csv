@@ -1,0 +1,13 @@
+capability,data_dependency,identity_dependency,workspace_dependency,failure_impact,required_acceptance_evidence,tier,must_close_before
+Product catalog (A/B),products.external_id per shop,card identity is marketplace-specific; Yandex card absent,shop->user only,"wrong product shown, duplicates per variant",product count parity per marketplace + card grouping test,Free,M1
+Cross-marketplace grouping (C),products.master_id -> master_products,vendor article is seller-mutable,user-scoped,a product silently merges with the wrong one; cost applied to wrong card,master grouping test with 3 market ids + negative false-merge,Basic,M1
+Orders / sales (J),marketplace_orders (no lines),order-level only; per-line sku in raw_data,"shop_uid string, no FK",revenue split per SKU impossible; refunds misallocated,line entity + sum(line)=order test,Free,M1
+Cost of goods (D),products.cost_json + cost_history,"cost attached to card, not variant",user_id FK on master,variant cost wrong; margin error,cost per sku test with 2 variants,Free,M1
+Commissions (E/F),marketplace-specific calculators,depends on category and fulfilment model,shop->user,wrong commission -> wrong profit,calculator fixtures per marketplace,Basic,M2
+Logistics (K),fulfilment fields on orders,line-level + warehouse,shop,logistics cost per unit wrong,fulfilment matrix tests,Basic,M2
+Unit economics (E),product/sku + cost + price,requires variant identity,user,unit profit wrong for variants,unit-econ E2E per marketplace,Free/Basic,M1
+Margin control (H),products + cost,card-level acceptable,user,false alerts,boundary test on margin thresholds,Basic,M2
+Profit Engine (F/G),order lines + finance,line identity mandatory,workspace mandatory for teams,profit per SKU and per workspace impossible,reconciliation test finance vs lines,Basic,M3/M4
+Analytics (R),aggregates over orders/products,depends on line identity,"user now, workspace later",aggregates over wrong grain,grain tests (card vs variant vs line),Free/Basic,M2
+Recommendations (O),recommendations keyed by shop/product,needs card+variant,shop->user,advice on wrong product,recommendation ownership + target test,Basic,M2
+AI functions (O/P),evidence payloads from products/orders,garbage in garbage out,quota per shop/day,confident wrong advice,prompt payload provenance test,Free/Basic,M2
