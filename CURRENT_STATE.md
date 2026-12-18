@@ -1,29 +1,33 @@
 # HermesOS Qwen Bridge — Current State
 
 - **Document ID:** QWB-CURRENT-001
-- **Version:** 0.2.0
-- **Status:** SCAFFOLDING PUBLISHED / ACCESS TEST PENDING
-- **Updated:** 2026-12-16
-
-## Purpose
-
-This is the current entry point for Qwen when using the public exchange repository.
+- **Version:** 0.3.0
+- **Status:** ARCHITECTURE REVIEW PACKAGE PUBLISHED / QWEN ACCESS TEST PENDING
+- **Updated:** 2026-12-18
 
 ## Exchange status
 
 | Item | Status |
 |---|---|
-| Repository | Public; metadata read back through GitHub integration |
-| Public raw-file access by Qwen | Not yet tested against this repository |
-| Qwen operating instructions | Published |
-| Document publication rules | Published |
-| Approved HermesOS project documents | None published |
-| Active Qwen tasks | None |
-| Operational integration | Not authorized |
+| Repository | Public |
+| Architecture package | Published on dedicated review branch |
+| Package location | `tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01/` |
+| Qwen raw-file access | NOT VERIFIED — Qwen must confirm |
+| Qwen task | Published; read-only architecture review |
+| Qwen write access | Not granted |
+| Canonical HermesOS source | Unchanged by this publication |
 
-## Project status boundary
+## Active task
 
-HermesOS M0 remains **OPEN / NOT ACCEPTED**. M1 remains **NOT STARTED**. Detailed progress figures and operational evidence are intentionally not mirrored here until reconciled against the canonical project register and explicitly approved for publication.
+**QWEN — HERMESOS ARCHITECTURE FOUNDATION DESIGN & REVIEW 01**
+
+Branch: `review/hermesos-architecture-foundation-2026-12-18`
+
+Read the package README, task, current-state note and source manifest first. The package is a curated public derivative and does not supersede canonical sources.
+
+## HermesOS status boundary
+
+The package's context note records M0 OPEN / NOT ACCEPTED, M1 NOT STARTED and Free/Basic readiness NOT ASSESSED. The code samples are pinned to an older commit than the active local WIP. No production readiness or test execution is asserted.
 
 ## Read sequence
 
@@ -31,16 +35,12 @@ HermesOS M0 remains **OPEN / NOT ACCEPTED**. M1 remains **NOT STARTED**. Detaile
 2. `CURRENT_STATE.md`
 3. `instructions/QWEN_README.md`
 4. `instructions/DOCUMENT_RULES.md`
-5. The exact task file under `tasks/active/`, if one exists and is explicitly assigned.
-
-## Current task queue
-
-No active tasks are published.
+5. The task folder named above.
 
 ## Source authority
 
-This repository is a public exchange copy. It does not supersede HermesOS source repositories, canonical registers, approved project records, Notion handoffs or Linear controls. If a public copy conflicts with an authoritative source, report the discrepancy and stop relying on the conflicting copy.
+This public exchange repository is not a source of truth. If it conflicts with canonical HermesOS repositories, owner decisions, Notion records or Linear controls, report the discrepancy and defer to the authoritative source.
 
 ## Next verification
 
-Qwen must independently fetch and interpret the public Raw URLs for the four entry documents above. Record exact URLs, read outcome, document versions and limitations. No write access or external actions are requested.
+Qwen must independently fetch the public Raw URLs, report the exact branch commit and confirm which files it could read. No writes or external actions are requested.
