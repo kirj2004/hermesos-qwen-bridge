@@ -35,20 +35,21 @@ Publication is not verification. Tests are not acceptance. Acceptance is not int
 
 - `CURRENT_STATE.md` — current bridge and publication status.
 - `instructions/` — Qwen operating and document-handling rules.
-- `tasks/active/` — explicitly assigned tasks only.
+- `tasks/active/` — explicitly assigned or prepared tasks only.
 - `tasks/completed/` — completed task handoffs approved for publication.
 - `knowledge/` — curated, sanitized knowledge extracts.
 - `evidence/approved/` — evidence summaries specifically cleared for public release.
 - `archive/` — superseded public bridge documents; not an authority source.
 - `MANIFEST.json` — publication index and status.
 
+## Active and historical review packages
+
+- **REVIEW-02 — Architecture Reconciliation:** branch `review/hermesos-architecture-reconciliation-2026-12-18`. Current architecture reconciliation assignment; read-only.
+- **M1-PRE-01 — Connection & Data Trust:** branch `review/m1-pre-01-connection-data-trust-2026-12-18`. Existing Linear task KIR-55; a separate curated readiness package is published and prepared for a separate Qwen session. It is **NOT DISPATCHED** yet.
+- **REVIEW-01 — Architecture Foundation:** branch `review/hermesos-architecture-foundation-2026-12-18`. Historical foundation review; use as owner-approved product/architecture context, not as the current status record.
+
+All packages are public, curated, non-canonical and read-only. Read only the task explicitly assigned to you. Qwen write access is not granted.
+
 ## Initial boundary
 
-No HermesOS operational documents or raw evidence are published by this scaffolding commit. Qwen's read access to this repository must be independently tested before relying on it.
-
-## Active architecture review packages
-
-- Historical foundation review: branch `review/hermesos-architecture-foundation-2026-12-18`, package [REVIEW-01](tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01/).
-- Current reconciliation assignment: this branch `review/hermesos-architecture-reconciliation-2026-12-18`, package [REVIEW-02](tasks/active/HERMESOS-ARCHITECTURE-RECONCILIATION-REVIEW-02/). This package adds the previous-review reconciliation, current WB-A/WB-02 evidence and selected local candidate source/test text exports.
-
-Read only the task explicitly assigned to you. Both packages are public, curated, non-canonical and read-only; Qwen write access is not granted.
+The bridge now contains selected HermesOS review materials, not a full repository mirror. The canonical source repository remains private and unchanged by bridge publication. Qwen's ability to fetch all raw files must be independently confirmed before relying on the package.
