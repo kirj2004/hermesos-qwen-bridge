@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-12-11T17:02:18.968908+00:00",
+  "package": "M1-IDENTITY-ISOLATION-01",
+  "revisions": {
+    "M0": "700eb1a0b61d1781e64f100e0940433f67a95acf",
+    "OPS": "4c7fa3b8f8e44462ae0874af3bb379e72ebb210e"
+  },
+  "merge_base": "204565b14b14217ecade7e354a9481dd76e92dcf",
+  "counts": {
+    "identity_scenarios": 18,
+    "tenant_scenarios": 22,
+    "impact_rows": 12,
+    "acceptance_criteria": 14,
+    "reconciliation_rows": 37
+  },
+  "m0_only_commits": 58,
+  "ops_only_commits": 26,
+  "dirty_entries": {
+    "M0": 162,
+    "OPS": 585
+  },
+  "dirty_code_entries_ops": 175,
+  "overlap_files": 30
+}
