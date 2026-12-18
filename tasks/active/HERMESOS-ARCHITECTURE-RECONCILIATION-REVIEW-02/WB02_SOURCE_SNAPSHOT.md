@@ -3,7 +3,7 @@
 **Origin:** local worktree `WB-FINANCE-TRUST-BOUNDARY-02-2026-12-18`  
 **Branch:** `wb-finance-trust-boundary-02-2026-12-18`  
 **Base/HEAD:** `4c7fa3b8f8e44462ae0874af3bb379e72ebb210e`  
-**Important:** these are local candidate files, not a canonical commit. The original local tree was dirty. The files are copied unchanged except the explicitly documented credential-provider redaction/exclusion. They are published for read-only review only.
+**Important:** these are local candidate files, not a canonical commit. The original local tree was dirty. Files were exported through a text reader into GitHub text files; line-ending and trailing-whitespace normalization may have occurred. The SHA-256 values below identify the original local source bytes from the implementer-generated manifest; they are not hashes of the published text exports. Review content statically and do not claim byte-for-byte identity. The files are published for read-only review only.
 
 ## Included files and original SHA-256
 
@@ -22,11 +22,11 @@
 | `source_snapshot/portal/app/(app)/finance/wb/page.tsx` | `portal/app/(app)/finance/wb/page.tsx` | `8c16b59401c26d5ca2085de0c41dea38c808ac4f68920a38e046bf046abfe0a8` |
 | `source_snapshot/portal/tests/e2e/wb-finance.spec.ts` | `portal/tests/e2e/wb-finance.spec.ts` | `b986bb49d81fe10450076877c185b3b63a9814de62c7602f8b4f85eed37456b9` |
 
-The tracked changes to `crm_app/app.py` and `portal/components/layout/Sidebar.tsx` are represented by `source_snapshot/DIFF_TRACKED.patch` (base files are in REVIEW-01). The patch is included as reported by the implementer; the full working tree is not published.
+The tracked changes to `crm_app/app.py` and `portal/components/layout/Sidebar.tsx` are represented by `source_snapshot/DIFF_TRACKED.patch` (base files are in REVIEW-01). The patch is a text export; the full working tree is not published.
 
 ## Excluded
 
-- `wizards/core/wb_credentials.py` is not published because it contains local DPAPI vault-path implementation details. The report describes the credential boundary; do not infer missing credential implementation from this deliberate security exclusion.
+- `wizards/core/wb_credentials.py` is not published because it contains local DPAPI vault-path implementation details. See `CREDENTIAL_PROVIDER_BOUNDARY.md`; do not infer missing credential implementation from this deliberate security exclusion.
 - Four copied historical fixture packages (305 files) are excluded.
 - Environment files, logs containing local environment details, caches, node_modules, secrets and seller data are excluded.
 
