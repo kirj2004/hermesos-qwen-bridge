@@ -1,0 +1,56 @@
+{
+  "package_id": "QWB-M1PRE01-PACKAGE-001",
+  "version": "1.0.0",
+  "date": "2026-12-18",
+  "status": "PUBLISHED_PREPARED_NOT_DISPATCHED",
+  "project": "HermesOS",
+  "linear_issue": "KIR-55",
+  "branch": "review/m1-pre-01-connection-data-trust-2026-12-18",
+  "canonical_source": "kirj2004/market-operations (private; not modified)",
+  "public_exchange_repository": "kirj2004/hermesos-qwen-bridge",
+  "counts": {
+    "core_task_context_documents": 5,
+    "historical_m1_pre01_baseline_files": 11,
+    "selected_identity_workspace_files": 16,
+    "source_snapshots": 14,
+    "test_snapshots": 14,
+    "payload_files_excluding_manifest_and_readback_report": 60,
+    "total_files_in_package_after_manifest_and_readback_report": 62
+  },
+  "source_origins": [
+    {
+      "label": "M0 API worktree",
+      "branch": "codex/m0-api-capability",
+      "head": "700eb1a0b61d1781e64f100e0940433f67a95acf",
+      "dirty_entries": 162,
+      "files": 26
+    },
+    {
+      "label": "Operations worktree",
+      "branch": "work/p0-5-r9-egress-control-2026-11-24",
+      "head": "4c7fa3b8f8e44462ae0874af3bb379e72ebb210e",
+      "dirty_entries": 695,
+      "files": 2
+    }
+  ],
+  "checks": {
+    "original_m1_pre01_manifest": "9/9 OK on 2026-12-18",
+    "original_identity_package_manifest": "21/21 OK on 2026-12-18",
+    "selected_source_test_sha256_vs_original_crosswalk": "28/28 MATCH",
+    "source_test_upload_readback": "28/28 EXACT",
+    "baseline_upload_readback": "11/11 EXACT",
+    "identity_selected_upload_readback": "16/16 EXACT",
+    "core_document_readback": "PENDING",
+    "bounded_high_confidence_secret_pattern_scan": "0 matches; not exhaustive"
+  },
+  "boundaries": [
+    "READ ONLY for Qwen",
+    "No code/test/config/schema changes",
+    "No tests or builds",
+    "No credentials or marketplace API calls",
+    "No database, runtime, deployment or migrations",
+    "No M0/M1 status or Owner Decision changes",
+    "No write access granted to Qwen"
+  ],
+  "qwen_raw_access": "NOT VERIFIED — Qwen must confirm"
+}
