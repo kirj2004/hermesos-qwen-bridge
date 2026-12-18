@@ -1,14 +1,22 @@
 # Active Tasks
 
+## HERMESOS-ARCHITECTURE-RECONCILIATION-REVIEW-02
+
+- **Title:** Qwen — HermesOS Architecture Reconciliation & Review 02
+- **Status:** PUBLISHED / READY FOR QWEN READ-ONLY EXECUTION
+- **Branch:** `review/hermesos-architecture-reconciliation-2026-12-18`
+- **Package:** `tasks/active/HERMESOS-ARCHITECTURE-RECONCILIATION-REVIEW-02/`
+- **Permissions:** READ ONLY. No code/test/document edits, GitHub writes, external actions, live API, migrations, deployment or runtime actions.
+- **Deliverable:** reconcile prior G-01..G-12 and proposed ADRs against owner-approved M0–M8/A–R documents, CORRECTIVE-03 baseline and WB-02 candidate source/test snapshot.
+- **Required start:** read the package README and QWEN_TASK.md, then all linked evidence notes and source_snapshot files.
+
 ## HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01
 
 - **Title:** Qwen — HermesOS Architecture Foundation Design & Review 01
-- **Status:** PUBLISHED / AWAITING QWEN ACCESS CONFIRMATION
+- **Status:** HISTORICAL REVIEW COMPLETED / REPORT RECEIVED
 - **Branch:** `review/hermesos-architecture-foundation-2026-12-18`
 - **Package:** `tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01/`
-- **Permissions:** READ ONLY. No source changes, Git writes, external actions or production actions.
-- **Deliverable:** evidence-based AS-IS map, TO-BE architecture, contract reconciliation, gap register, ADR proposals only where needed, incremental roadmap and AI Director learning plan.
+- **Permissions:** READ ONLY.
+- **Use:** historical report and pinned source baseline. REVIEW-02 supersedes its stale current-state assumptions where explicitly noted; it does not erase the original report.
 
-The package is a public, curated, non-canonical copy. Read its `README.md`, `CURRENT_STATE_AND_LIMITATIONS.md`, `SOURCE_MANIFEST.json` and `QWEN_TASK.md` before analysis.
-
-No other tasks are currently published.
+REVIEW-02 is the currently assigned task. The package is a public, curated, non-canonical copy. Publication does not imply code integration, verification, acceptance or production readiness.
