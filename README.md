@@ -46,6 +46,9 @@ Publication is not verification. Tests are not acceptance. Acceptance is not int
 
 No HermesOS operational documents or raw evidence are published by this scaffolding commit. Qwen's read access to this repository must be independently tested before relying on it.
 
-## Active architecture review package
+## Active architecture review packages
 
-The branch `review/hermesos-architecture-foundation-2026-12-18` contains the owner-authorized public, read-only package at [tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01](tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01/). Read its `README.md`, `CURRENT_STATE_AND_LIMITATIONS.md`, `SOURCE_MANIFEST.json` and `QWEN_TASK.md` before analysis. This package is non-canonical; Qwen write access is not granted.
+- Historical foundation review: branch `review/hermesos-architecture-foundation-2026-12-18`, package [REVIEW-01](tasks/active/HERMESOS-ARCHITECTURE-FOUNDATION-REVIEW-01/).
+- Current reconciliation assignment: this branch `review/hermesos-architecture-reconciliation-2026-12-18`, package [REVIEW-02](tasks/active/HERMESOS-ARCHITECTURE-RECONCILIATION-REVIEW-02/). This package adds the previous-review reconciliation, current WB-A/WB-02 evidence and selected local candidate source/test text exports.
+
+Read only the task explicitly assigned to you. Both packages are public, curated, non-canonical and read-only; Qwen write access is not granted.
