@@ -1,0 +1,39 @@
+diff --git a/crm_app/app.py b/crm_app/app.py
+index 00610078..6c4d4490 100644
+--- a/crm_app/app.py
++++ b/crm_app/app.py
+@@ -301,6 +301,12 @@ app.include_router(errors_router)
+ app.include_router(reports_router)
+ app.include_router(modules_router)
+ app.include_router(finance_audit_router)
++# The offline fixture prototype is opt-in and is never imported by default.
++# Production must not load the WB-A offline transport or its synthetic fixtures.
++if os.getenv("HERMESOS_WB_FINANCE_OFFLINE") == "1":
++    from .api.wb_finance_offline import router as wb_finance_offline_router
++
++    app.include_router(wb_finance_offline_router, prefix="/api")
+ app.include_router(master_products_router)
+ app.include_router(sku_media_router)
+ app.include_router(insights_router)
+diff --git a/portal/components/layout/Sidebar.tsx b/portal/components/layout/Sidebar.tsx
+index 11c7abe4..f335c336 100644
+--- a/portal/components/layout/Sidebar.tsx
++++ b/portal/components/layout/Sidebar.tsx
+@@ -20,7 +20,8 @@ import {
+   HelpCircle,
+   Store,
+   AlertTriangle,
+-} from 'lucide-react';
++  Coins,
++  } from 'lucide-react';
+ 
+ const navItems = [
+   { href: '/dashboard', label: 'Дашборд', icon: LayoutDashboard },
+@@ -29,6 +30,7 @@ const navItems = [
+   { href: '/modules/unit-econ', label: 'Unit-экономика', icon: Calculator },
+   { href: '/modules/margin-control', label: 'Контроль маржи', icon: TrendingUp },
+   { href: '/modules/finance-audit', label: 'Аудит удержаний', icon: AlertTriangle },
++  { href: '/finance/wb', label: 'WB Finance', icon: Coins },
+   { href: '/modules/products', label: 'Товары', icon: Layers },
+   { href: '/modules/stock', label: 'Склад', icon: Package },
+   { href: '/modules/reviews', label: 'Отзывы', icon: MessageSquare },
