@@ -1,0 +1,15 @@
+criterion,requirement,evidence_paths,verification_method,status,note
+Identity AS-IS,Every identifier confirmed by contract + code,PRODUCT_IDENTITY_AS_IS.md; _generated/CROSSWALK_FILES.csv,Read vendor OpenAPI schemas + code anchors,PASS,
+Identity TARGET,Target model with uniqueness and relation rules,PRODUCT_IDENTITY_TARGET.md,Design over existing tables,PASS,
+Identity testing,>=15 concrete scenarios,IDENTITY_TEST_SPEC.csv,18 scenarios enumerated,PASS (specified),0 executed
+Isolation AS-IS,User -> Workspace -> Shop -> Data chain reconstructed,WORKSPACE_ISOLATION_AS_IS.md,Endpoint screen 180 routes + manual verification,PASS,
+Mapping,Proven / ambiguous / orphan links established,SHOP_WORKSPACE_MAPPING_REPORT.md,Aggregate query over local dev DB + DDL,NOT VERIFIED,local DB has 0 rows; no production data access
+Isolation TARGET,Fail-closed architecture with enforcement points,WORKSPACE_ISOLATION_TARGET.md,Design,PASS,
+Security testing,>=20 concrete scenarios,TENANT_ISOLATION_TEST_SPEC.csv,22 scenarios,PASS (specified),0 executed
+Worktree map,Divergence described by path and content,WORKTREE_RECONCILIATION_MAP.csv,git merge-tree + dirty overlay intersection,PASS,
+Free/Basic impact,Capabilities linked to dependencies,FREE_BASIC_IMPACT_MATRIX.csv,Mapping to Product Capability Matrix rows,PASS,
+Independent review,Actual review result or honest BLOCKED,INDEPENDENT_REVIEW.md,2 Agency specialists delegated; both returned,PASS with corrections,1 agent claim withdrawn after code check
+Director learning,LEARN/APPLY/TEST/FIX/RETEST evidence,M1_DIRECTOR_LEARNING_LOG.md,Cycle recorded with what changed after review,PASS,TEST step limited to DDL probes
+Evidence,Every key conclusion has verifiable reference,CROSSWALK + path:line in AS-IS docs,Generator resolves every anchor,PASS,
+Package integrity,"All files verified, SHA-256 consistent",SHA256SUMS.txt + VERIFY.txt,sha256sum -c,PASS,
+Scope safety,No forbidden change or operation,HANDOFF.md section 3,find -mmin sweep + git status,PASS,
