@@ -14,8 +14,9 @@
     "selected_identity_workspace_files": 16,
     "source_snapshots": 14,
     "test_snapshots": 14,
-    "payload_files_excluding_manifest_and_readback_report": 60,
-    "total_files_in_package_after_manifest_and_readback_report": 62
+    "readback_report": 1,
+    "payload_files_excluding_manifest": 61,
+    "total_files_in_package_including_manifest": 62
   },
   "source_origins": [
     {
@@ -40,7 +41,8 @@
     "source_test_upload_readback": "28/28 EXACT",
     "baseline_upload_readback": "11/11 EXACT",
     "identity_selected_upload_readback": "16/16 EXACT",
-    "core_document_readback": "PENDING",
+    "core_document_readback": "5/5 EXACT",
+    "report_and_manifest_readback": "CONFIRMED",
     "bounded_high_confidence_secret_pattern_scan": "0 matches; not exhaustive"
   },
   "boundaries": [
